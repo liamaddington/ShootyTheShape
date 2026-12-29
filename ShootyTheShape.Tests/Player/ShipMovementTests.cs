@@ -1,0 +1,115 @@
+using System;
+using Microsoft.Xna.Framework;
+using ShootyTheShape.Entities;
+using ShootyTheShape.Entities.Player;
+using Xunit;
+
+namespace ShootyTheShape.Tests.Player;
+
+public class ShipMovementTests
+{
+	private const float TopSpeed = 8;
+
+	private static readonly ShipControls Forward = new ShipControls(1, 0, false, false);
+	private static readonly ShipControls Dash = new ShipControls(0, 0, true, false);
+	private static readonly ShipControls DriftAndTurn = new ShipControls(1, 1, false, true);
+
+	private readonly TestShip _ship = new TestShip { Orientation = 0 };
+	private readonly ShipMovement _movement;
+
+	public ShipMovementTests()
+	{
+		_movement = new ShipMovement(_ship);
+	}
+
+	[Fact]
+	public void DriftingTurnsTheShipWithoutChangingWhereItIsGoing()
+	{
+		Run(Forward, 60);
+		Run(DriftAndTurn, 25);
+
+		Assert.True(_ship.Orientation > 1.5f);
+		Assert.Equal(0, _ship.Velocity.Y, 3);
+		Assert.InRange(_ship.Velocity.X, TopSpeed * .85f, TopSpeed);
+	}
+
+	[Fact]
+	public void EndingADriftBringsTheShipRoundSmoothly()
+	{
+		Run(Forward, 60);
+		Run(DriftAndTurn, 25);
+
+		for (int i = 0; i < 90; i++)
+		{
+			Vector2 previous = _ship.Velocity;
+			Run(Forward, 1);
+			Assert.True(Vector2.Distance(previous, _ship.Velocity) < 1.5f);
+		}
+
+		Vector2 expected = new Vector2(MathF.Cos(_ship.Orientation), MathF.Sin(_ship.Orientation)) * TopSpeed;
+		Assert.True(Vector2.Distance(expected, _ship.Velocity) < .05f);
+	}
+
+	[Theory]
+	[InlineData(0, 1)]
+	[InlineData(-1, -1)]
+	public void DashGoesForwardsUnlessReversing(float throttle, int expectedDirection)
+	{
+		Run(Dash with { Throttle = throttle }, 1);
+
+		Assert.True(_movement.IsDashing);
+		Assert.True(_ship.Velocity.X * expectedDirection > TopSpeed * 2);
+	}
+
+	[Fact]
+	public void DashHasToRechargeBeforeBeingUsedAgain()
+	{
+		Run(Dash, 1);
+		Run(Dash, 74);
+		Assert.False(_movement.IsDashing);
+		Assert.True(_movement.DashCharge < 1);
+
+		Run(Dash, 2);
+		Assert.True(_movement.IsDashing);
+	}
+
+	[Fact]
+	public void DashSpeedCannotBeKeptByDrifting()
+	{
+		Run(Dash, 1);
+		Run(new ShipControls(0, 0, false, true), 70);
+
+		Assert.InRange(_ship.Velocity.Length(), 1, TopSpeed + .1f);
+	}
+
+	[Fact]
+	public void ResetStopsTheShipAndRechargesTheDash()
+	{
+		Run(Dash, 3);
+
+		_movement.Reset();
+		Run(default, 1);
+
+		Assert.Equal(Vector2.Zero, _ship.Velocity);
+		Assert.Equal(1, _movement.DashCharge);
+	}
+
+	private void Run(ShipControls controls, int frames)
+	{
+		for (int i = 0; i < frames; i++)
+		{
+			_movement.Update(controls, 1);
+		}
+	}
+
+	private sealed class TestShip : Entity
+	{
+		public TestShip() : base(null, null, null)
+		{
+		}
+
+		public override void Update()
+		{
+		}
+	}
+}

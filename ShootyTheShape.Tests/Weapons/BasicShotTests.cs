@@ -24,7 +24,8 @@ public class BasicShotTests : IDisposable
 	public void FiresTheWayTheShipFacesInsteadOfWhereThePlayerAims(float orientation, float expectedX, float expectedY)
 	{
 		var expectedDirection = new Vector2(expectedX, expectedY);
-		var ship = new TestShip { Orientation = orientation, Position = new Vector2(100, 200), Velocity = expectedDirection * 5 };
+		var sideways = new Vector2(-expectedDirection.Y, expectedDirection.X);
+		var ship = new TestShip { Orientation = orientation, Position = new Vector2(100, 200), Velocity = expectedDirection * 5 + sideways * 6 };
 		var input = Substitute.For<IInputService>();
 		input.GetAimDirection().Returns(Vector2.Normalize(new Vector2(-1, -1)));
 		var weapon = new BasicShot(

@@ -215,6 +215,11 @@ public class InputService : GameComponent, IInputService
 
 	public bool Dash()
 	{
-		throw new NotImplementedException();
+		return WasKeyPressed(Keys.LeftShift) || WasKeyPressed(Keys.RightShift) || WasGamepadButtonPressed(Buttons.RightShoulder);
+	}
+
+	public bool Drift()
+	{
+		return keyboardState.IsKeyDown(Keys.Space) || gamepadState.IsButtonDown(Buttons.LeftShoulder);
 	}
 }
