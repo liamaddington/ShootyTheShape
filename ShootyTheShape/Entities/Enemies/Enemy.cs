@@ -1,6 +1,7 @@
 using System;
 using ShootyTheShape.Entities.Enemies.Enums;
 using ShootyTheShape.Entities.Projectiles;
+using ShootyTheShape.Managers;
 using ShootyTheShape.Services.Audio;
 using ShootyTheShape.Services.Content;
 using ShootyTheShape.Services.Rendering;
@@ -15,7 +16,7 @@ public class Enemy : Entity
 	private int timeUntilStart = 60;
 	public bool IsActive { get { return timeUntilStart <= 0; } }
 	public int PointValue { get; }
-	public int HitPoints = 1;
+	public float HitPoints = 1;
 	public bool IsBoss { get; set; }
 
 	public Enemy(Vector2 position, IContentService contentService, IAudioService audioService, IRenderService renderService)
@@ -68,6 +69,8 @@ public class Enemy : Entity
 			{
 				++CurrentGameStats.BossKillCounter;
 			}
+
+			EntityManager.NotifyEnemyKilled(this);
 		}
 	}
 

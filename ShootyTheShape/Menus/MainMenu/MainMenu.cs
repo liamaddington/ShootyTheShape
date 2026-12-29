@@ -36,7 +36,7 @@ public class MainMenu
 	{
 		if (IsStartGameHovered() && _inputService.PrimaryFire())
 		{
-			_gameSession.CurrentGameState = GameState.Playing;
+			_gameSession.CurrentGameState = GameState.OnBoard;
 			CurrentGameStats.GameTimer.Restart();
 		}
 

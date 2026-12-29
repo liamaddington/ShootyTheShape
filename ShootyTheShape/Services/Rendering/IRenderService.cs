@@ -16,7 +16,22 @@ public interface IRenderService
 
 	void DrawString(SpriteFont spriteFont, string text, Vector2 position, Color color, float rotation, Vector2 origin, float scale, SpriteEffects effects, float layerDepth);
 
+	void FillRectangle(Rectangle rectangle, Color color);
+
+	void OutlineRectangle(Rectangle rectangle, Color color, int thickness);
+
+	void FillWorldRectangle(Rectangle worldRectangle, Color color);
+
+	void OutlineWorldRectangle(Rectangle worldRectangle, Color color, int thickness);
+
+	/// <summary>The area of the world the camera can currently see.</summary>
+	Rectangle VisibleWorldBounds { get; }
+
+	/// <summary>Smoothly moves the camera towards a position.</summary>
 	void SetCameraPosition(Vector2 worldPosition);
+
+	/// <summary>Moves the camera straight to a position.</summary>
+	void SnapCameraPosition(Vector2 worldPosition);
 
 	Vector2 ScreenToWorld(Vector2 screenPosition);
 

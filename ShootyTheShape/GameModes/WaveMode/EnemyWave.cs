@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ShootyTheShape.Services.Spawning;
 
 namespace ShootyTheShape.GameModes.WaveGameMode;
 
+[Obsolete("The wave game mode has been replaced by the rogue-like mode. See IterationManager and SpaceFlightScreen.")]
 public class EnemyWave
 {
 	public int WaveNumber { get; set; }

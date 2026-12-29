@@ -22,6 +22,8 @@ internal class Seeker : Enemy
 
 		this.AddBehaviour(followPlayerBehaviour);
 
+		base.Name = EnemyName;
+
 		EntityManager.Add(this);
 	}
 }

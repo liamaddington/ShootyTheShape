@@ -4,7 +4,7 @@ namespace ShootyTheShape.Entities.Projectiles;
 
 internal interface IBullet
 {
-	int Damage { get; set; }
+	float Damage { get; set; }
 
 	void Update();
 	void AddBehaviour(Behaviour behaviour);

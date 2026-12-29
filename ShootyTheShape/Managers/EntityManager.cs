@@ -19,6 +19,9 @@ public class EntityManager
 	public delegate void RemoveActiveBulletDelegate(Guid bulletId);
 	public static RemoveActiveBulletDelegate RemoveBulletFromWeaponActiveBulletsDelegate;
 
+	/// <summary>Raised when the player destroys an enemy, but not when enemies are cleared by other means.</summary>
+	public static event Action<Enemy> EnemyKilled;
+
 	public static Dictionary<Guid, Entity> Entities { get; private set; } = new();
 	public static Dictionary<Guid, Enemy> Enemies { get; private set; } = new();
 	public static Dictionary<Guid, Enemy> Bosses { get; private set; } = new();
@@ -119,9 +122,16 @@ public class EntityManager
 			RemoveEntityFromDistanceMatrixDelegate?.Invoke(entity.Id);
 			RemoveBulletFromWeaponActiveBulletsDelegate?.Invoke(entity.Id);
 		}
+		else if (entity is Bullet)
+		{
+			Bullets.Remove(entity.Id);
+			RemoveEntityFromDistanceMatrixDelegate?.Invoke(entity.Id);
+			RemoveBulletFromWeaponActiveBulletsDelegate?.Invoke(entity.Id);
+		}
 		else if (entity is Enemy)
 		{
 			Enemies.Remove(entity.Id);
+			Bosses.Remove(entity.Id);
 			RemoveEntityFromDistanceMatrixDelegate?.Invoke(entity.Id);
 		}
 	}
@@ -191,7 +201,7 @@ public class EntityManager
 
 	private static void HandleCollisionBetweenBossesAndUnfriendlyBullets(Enemy[] bosses, Bullet[] allUnfriendlyBullets)
 	{
-		for (var i = 0; i < TotalBossCount; i++)
+		for (var i = 0; i < bosses.Length; i++)
 		{
 			for (var j = 0; j < BulletCount; j++)
 			{
@@ -217,6 +227,24 @@ public class EntityManager
 				}
 			}
 		}
+	}
+
+	public static void NotifyEnemyKilled(Enemy enemy)
+	{
+		EnemyKilled?.Invoke(enemy);
+	}
+
+	/// <summary>Immediately removes everything but the player. Must not be called while entities are updating.</summary>
+	public static void RemoveAllExceptPlayers()
+	{
+		addedEntities.Clear();
+
+		foreach (var entity in Entities.Values.Where(entity => entity is not PlayerShip))
+		{
+			entity.IsExpired = true;
+		}
+
+		RemoveExpiredEntities();
 	}
 
 	public static void RemoveAllEnemies()

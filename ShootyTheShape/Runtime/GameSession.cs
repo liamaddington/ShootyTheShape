@@ -1,3 +1,4 @@
+using System;
 using ShootyTheShape.Enums;
 using ShootyTheShape.Managers;
 
@@ -5,8 +6,9 @@ namespace ShootyTheShape.Runtime;
 
 public sealed class GameSession
 {
-	public GameState CurrentGameState { get; set; } = GameState.Playing;
+	public GameState CurrentGameState { get; set; } = GameState.OnBoard;
 
+	[Obsolete("Only used by the wave game mode. IterationManager resets the rogue-like mode.")]
 	public void Reset()
 	{
 		EntityManager.RemoveAllEnemies();

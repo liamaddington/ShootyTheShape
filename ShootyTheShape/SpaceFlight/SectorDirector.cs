@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ShootyTheShape.Entities.Enemies;
+using ShootyTheShape.Entities.Player;
+using ShootyTheShape.Managers;
+using ShootyTheShape.Services.Content;
+using ShootyTheShape.Services.Spawning;
+using ShootyTheShape.Ui;
+using ShootyTheShape.Universe;
+using ShootyTheShape.Universe.Sectors;
+
+namespace ShootyTheShape.SpaceFlight;
+
+/// <summary>
+/// Tracks which sector the player is in and keeps it populated until it has been cleared.
+/// </summary>
+internal sealed class SectorDirector
+{
+	private const float HitPointsPerDangerLevel = .25f;
+
+	//Enemies this close are likely on screen, so they carry on chasing the player into the next sector
+	private const float PursuitRange = 1300;
+
+	private readonly IterationManager _iterationManager;
+	private readonly ISpawnService _spawnService;
+	private readonly IContentService _contentService;
+	private readonly NotificationFeed _notifications;
+
+	public Sector CurrentSector { get; private set; }
+
+	public SectorDirector(
+		IterationManager iterationManager,
+		ISpawnService spawnService,
+		IContentService contentService,
+		NotificationFeed notifications)
+	{
+		_iterationManager = iterationManager;
+		_spawnService = spawnService;
+		_contentService = contentService;
+		_notifications = notifications;
+
+		EntityManager.EnemyKilled += RecordKill;
+		_iterationManager.IterationStarted += _ => CurrentSector = null;
+	}
+
+	public void Update()
+	{
+		Sector sector = _iterationManager.Current.Sectors.GetSectorAt(PlayerShip.Instance.Position);
+
+		if (sector != CurrentSector)
+		{
+			EnterSector(sector);
+		}
+
+		if (!PlayerShip.Instance.IsDead)
+		{
+			SpawnEnemies();
+		}
+	}
+
+	private void EnterSector(Sector sector)
+	{
+		CurrentSector = sector;
+		sector.IsDiscovered = true;
+
+		RemoveDistantEnemies();
+
+		_contentService.LoadEnemies(sector.EnemySpawns.Concat(sector.BossSpawns).Select(spawn => spawn.EnemyType).ToList());
+		_spawnService.SpawnBounds = sector.Bounds;
+		_spawnService.BossSpawnPosition = sector.Bounds.Center.ToVector2();
+		_spawnService.HitPointMultiplier = 1 + sector.DangerLevel * HitPointsPerDangerLevel;
+		_spawnService.PopulateSpawnList(sector.EnemySpawns);
+		_spawnService.PopulateBossSpawnList(sector.BossSpawns);
+
+		_notifications.Post($"Entering {sector.Name}", Color.White);
+	}
+
+	private void SpawnEnemies()
+	{
+		if (EntityManager.EnemyCount < Math.Min(CurrentSector.SpawnLimit, CurrentSector.RemainingEnemies))
+		{
+			_spawnService.SpawnEnemiesUsingSpawnLists();
+		}
+
+		if (CurrentSector.IsBossAlive && EntityManager.BossCount == 0)
+		{
+			_spawnService.SpawnBossesUsingSpawnList();
+			_notifications.Post("Something huge lurks at the heart of this sector", Color.Red);
+		}
+	}
+
+	private void RecordKill(Enemy enemy)
+	{
+		if (CurrentSector == null || CurrentSector.IsCleared)
+		{
+			return;
+		}
+
+		if (enemy.IsBoss)
+		{
+			CurrentSector.IsBossAlive = false;
+		}
+		else
+		{
+			CurrentSector.RemainingEnemies = Math.Max(CurrentSector.RemainingEnemies - 1, 0);
+		}
+
+		if (CurrentSector.IsCleared)
+		{
+			_notifications.Post($"{CurrentSector.Name} cleared", Color.LimeGreen);
+		}
+	}
+
+	private static void RemoveDistantEnemies()
+	{
+		IEnumerable<Enemy> enemies = EntityManager.Enemies.Values.Concat(EntityManager.Bosses.Values);
+
+		foreach (Enemy enemy in enemies)
+		{
+			if (Vector2.Distance(enemy.Position, PlayerShip.Instance.Position) > PursuitRange)
+			{
+				enemy.IsExpired = true;
+			}
+		}
+	}
+}

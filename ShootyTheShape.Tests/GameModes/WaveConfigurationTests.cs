@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using ShootyTheShape.Entities.Enemies.Enums;
 using ShootyTheShape.GameModes.WaveGameMode;
@@ -6,6 +7,7 @@ using Xunit;
 
 namespace ShootyTheShape.Tests.GameModes;
 
+[Obsolete("Covers the obsolete wave game mode.")]
 public class WaveConfigurationTests
 {
 	[Fact]

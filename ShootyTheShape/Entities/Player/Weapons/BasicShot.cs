@@ -1,14 +1,18 @@
+using ShootyTheShape.Entities.Player.Weapons.Enums;
 using ShootyTheShape.Entities.Projectiles;
 using ShootyTheShape.Services.Audio;
 using ShootyTheShape.Services.Content;
 using ShootyTheShape.Services.Input;
 using ShootyTheShape.Services.Rendering;
+using ShootyTheShape.Ship.Stats;
 
 namespace ShootyTheShape.Entities.Player.Weapons;
 
 internal class BasicShot : Weapon
 {
-	internal override float BaseDamage { get; set; } = 2f;
+	public override WeaponName Name => WeaponName.BasicShot;
+
+	internal override float BaseDamage { get; set; } = 1f;
 	internal override float BaseFireRate { get; set; } = 10;
 	internal override float BaseShotVelocity { get; set; } = 1f;
 	internal override float BaseAccuracy { get; set; } = .2F;
@@ -20,6 +24,7 @@ internal class BasicShot : Weapon
 		IAudioService audioService,
 		IRenderService renderService,
 		IInputService inputService,
+		IShipStats shipStats,
 		float damageMultiplier,
 		float fireRateMultiplier,
 		float shotSpeedMultiplier,
@@ -30,6 +35,7 @@ internal class BasicShot : Weapon
 			  audioService,
 			  renderService,
 			  inputService,
+			  shipStats,
 			  damageMultiplier,
 			  fireRateMultiplier,
 			  shotSpeedMultiplier,
@@ -42,11 +48,14 @@ internal class BasicShot : Weapon
 	{
 		var aimAngle = inputService.GetAimDirection().ToAngle();
 
-		if (ShotCooldown >= BaseFireRate)
+		if (ShotCooldown >= CurrentCooldown)
 		{
 			var positionOffset = new Vector2(1, 1);
 
-			var bullet = new Bullet(entityWithWeaponEquipped.Position + positionOffset, contentService, audioService, renderService);
+			var bullet = new Bullet(entityWithWeaponEquipped.Position + positionOffset, contentService, audioService, renderService)
+			{
+				Damage = CurrentDamage
+			};
 
 			ActiveBullets.Add(bullet.Id, bullet);
 

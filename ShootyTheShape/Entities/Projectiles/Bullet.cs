@@ -9,7 +9,12 @@ namespace ShootyTheShape.Entities.Projectiles;
 
 public class Bullet : Entity, IBullet
 {
-	public int Damage { get; set; } = 1;
+	//Stops bullets which never reach anything from building up over a long iteration
+	private const int LifetimeFrames = 1200;
+
+	private int remainingFrames = LifetimeFrames;
+
+	public float Damage { get; set; } = 1;
 
 	public Bullet(Vector2 position, IContentService contentService, IAudioService audioService, IRenderService renderService)
 		: base(contentService, audioService, renderService)
@@ -30,7 +35,7 @@ public class Bullet : Entity, IBullet
 
 		this.Orientation = Velocity.ToAngle();
 
-		if (GameRoot.IsOutsideArena(Position, Radius))
+		if (--remainingFrames <= 0 || GameRoot.IsOutsideArena(Position, Radius))
 		{
 			IsExpired = true;
 		}
