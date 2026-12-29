@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using ShootyTheShape.Items;
 using ShootyTheShape.Services.Input;
 using ShootyTheShape.Ship;
@@ -9,40 +8,34 @@ namespace ShootyTheShape.OnBoard.Panels;
 /// <summary>
 /// Moves items in and out of the storage which survives the universe collapsing.
 /// </summary>
-internal sealed class VaultPanel : ItemTransferPanel
+internal sealed class VaultPanel : ItemColumnsPanel
 {
-	private readonly NotificationFeed _notifications;
-
-	protected override string OtherTitle => DescribeContainer(Ship.Vault);
-	protected override string Hint => "[Click] Store / withdraw. Vault items survive the collapse";
-
 	public VaultPanel(ShipState ship, UiCanvas canvas, IInputService inputService, NotificationFeed notifications)
-		: base(ship, canvas, inputService)
+		: base(
+			canvas,
+			inputService,
+			"[Click] Store / withdraw. Vault items survive the collapse",
+			ItemColumn.ForSlots(ship.Cargo, item => Store(ship, item, notifications)),
+			ItemColumn.ForSlots(ship.Vault, item => Withdraw(ship, item, notifications)))
 	{
-		_notifications = notifications;
 	}
 
-	protected override IReadOnlyList<ItemRow> GetOtherRows()
+	private static void Store(ShipState ship, ItemInstance item, NotificationFeed notifications)
 	{
-		return GetContainerRows(Ship.Vault);
-	}
-
-	protected override void OnCargoItemClicked(ItemInstance item)
-	{
-		if (Ship.Cargo.TryMoveTo(Ship.Vault, item))
+		if (ship.Cargo.TryMoveTo(ship.Vault, item))
 		{
 			return;
 		}
 
-		string reason = Ship.Vault.Accepts(item) ? "The vault is full" : $"The vault rejects the {item.Definition.Name}";
-		_notifications.Post(reason, Color.Orange);
+		string reason = ship.Vault.Accepts(item) ? "The vault is full" : $"The vault rejects the {item.Definition.Name}";
+		notifications.Post(reason, Color.Orange);
 	}
 
-	protected override void OnOtherRowClicked(int row)
+	private static void Withdraw(ShipState ship, ItemInstance item, NotificationFeed notifications)
 	{
-		if (row < Ship.Vault.Items.Count)
+		if (!ship.Vault.TryMoveTo(ship.Cargo, item))
 		{
-			Ship.Vault.TryMoveTo(Ship.Cargo, Ship.Vault.Items[row]);
+			notifications.Post("Cargo hold full", Color.Orange);
 		}
 	}
 }

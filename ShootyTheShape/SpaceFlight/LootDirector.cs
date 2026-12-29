@@ -11,7 +11,7 @@ using ShootyTheShape.Ui;
 namespace ShootyTheShape.SpaceFlight;
 
 /// <summary>
-/// Drops items from destroyed enemies and moves collected ones into the cargo hold.
+/// Drops items from destroyed enemies and moves collected ones onto the ship.
 /// </summary>
 internal sealed class LootDirector
 {
@@ -66,7 +66,7 @@ internal sealed class LootDirector
 			position,
 			item,
 			item.Definition.Rarity.ToColor(),
-			() => !_ship.Cargo.IsFull,
+			() => _ship.CanStore(item),
 			TryCollect,
 			_contentService,
 			_audioService,
@@ -75,14 +75,14 @@ internal sealed class LootDirector
 
 	private bool TryCollect(ItemInstance item)
 	{
-		if (!_ship.Cargo.TryAdd(item))
+		if (!_ship.TryStore(item))
 		{
 			return false;
 		}
 
 		_notifications.Post($"Collected {item.Definition.Name}", item.Definition.Rarity.ToColor());
 
-		if (_ship.Cargo.IsFull)
+		if (!_ship.CanStore(item))
 		{
 			_notifications.Post("Cargo hold full", Color.Orange);
 		}

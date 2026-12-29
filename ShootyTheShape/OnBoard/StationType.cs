@@ -4,5 +4,6 @@ public enum StationType
 {
 	Helm,
 	CargoHold,
+	Decorations,
 	Vault
 }

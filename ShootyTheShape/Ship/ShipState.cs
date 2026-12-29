@@ -1,5 +1,6 @@
 using System.Linq;
 using ShootyTheShape.Items;
+using ShootyTheShape.Items.Enums;
 using ShootyTheShape.OnBoard;
 using ShootyTheShape.Ship.Decor;
 using ShootyTheShape.Universe;
@@ -11,9 +12,13 @@ namespace ShootyTheShape.Ship;
 /// </summary>
 public sealed class ShipState
 {
+	/// <summary>Limited storage for everything except decorations.</summary>
 	public ItemContainer Cargo { get; }
 
-	/// <summary>The special storage whose contents are carried into the next iteration.</summary>
+	/// <summary>Unlimited storage for decorations which are not placed in the ship. Kept between iterations.</summary>
+	public ItemContainer Decorations { get; }
+
+	/// <summary>The special storage which carries equipment into the next iteration.</summary>
 	public ItemContainer Vault { get; }
 
 	public ShipLoadout Loadout { get; }
@@ -21,10 +26,23 @@ public sealed class ShipState
 
 	public ShipState(RogueLikeSettings settings, ShipLoadout loadout, ShipInterior interior)
 	{
-		Cargo = new ItemContainer("Cargo Hold", settings.CargoCapacity);
-		Vault = new ItemContainer("Continuum Vault", settings.VaultCapacity, item => item.Definition.CanPersist);
+		Cargo = new ItemContainer("Cargo Hold", settings.CargoCapacity, item => !IsDecoration(item));
+		Decorations = new ItemContainer("Decorations", null, IsDecoration);
+		Vault = new ItemContainer("Continuum Vault", settings.VaultCapacity, item => item.Definition.CanPersist && !IsDecoration(item));
 		Loadout = loadout;
 		Decor = new DecorLayout(interior.IsFloorTile);
+	}
+
+	/// <summary>Whether there is currently room on board for an item.</summary>
+	public bool CanStore(ItemInstance item)
+	{
+		return !GetStorageFor(item).IsFull;
+	}
+
+	/// <summary>Puts a newly acquired item wherever its kind is kept.</summary>
+	public bool TryStore(ItemInstance item)
+	{
+		return GetStorageFor(item).TryAdd(item);
 	}
 
 	/// <summary>Equips an item from the cargo hold, returning any replaced item to it.</summary>
@@ -59,19 +77,28 @@ public sealed class ShipState
 
 	public bool TryPlaceDecoration(ItemInstance item, Point tile)
 	{
-		return Cargo.Items.Contains(item) && Decor.TryPlace(tile, item) && Cargo.Remove(item);
+		return Decorations.Items.Contains(item) && Decor.TryPlace(tile, item) && Decorations.Remove(item);
 	}
 
 	public bool TryPickUpDecoration(Point tile)
 	{
-		return Decor.Placements.TryGetValue(tile, out ItemInstance item) && Cargo.TryAdd(item) && Decor.Remove(tile);
+		return Decor.Placements.TryGetValue(tile, out ItemInstance item) && Decorations.TryAdd(item) && Decor.Remove(tile);
 	}
 
-	/// <summary>Discards everything which is not protected by the vault.</summary>
+	/// <summary>Discards everything except decorations and the contents of the vault.</summary>
 	public void ResetForNewIteration()
 	{
 		Cargo.Clear();
 		Loadout.Clear();
-		Decor.Clear();
+	}
+
+	private ItemContainer GetStorageFor(ItemInstance item)
+	{
+		return IsDecoration(item) ? Decorations : Cargo;
+	}
+
+	private static bool IsDecoration(ItemInstance item)
+	{
+		return item.Definition.Category == ItemCategory.Decoration;
 	}
 }

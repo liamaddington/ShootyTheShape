@@ -4,6 +4,9 @@ namespace ShootyTheShape.Services.Rendering;
 
 public interface IRenderService
 {
+	/// <summary>Magnifies the finished frame around the middle of the screen, where 1 is normal.</summary>
+	float ScreenZoom { get; set; }
+
 	void StartRenderer();
 
 	void StopRenderer();

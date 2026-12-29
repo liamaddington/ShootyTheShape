@@ -50,13 +50,21 @@ public sealed class IterationManager
 
 		_ship.ResetForNewIteration();
 
-		foreach (string itemId in _settings.StartingItemIds)
+		if (number == 1)
 		{
-			_ship.Cargo.TryAdd(_itemCatalog.Create(itemId));
+			AddStartingItems();
 		}
 
 		IterationStarted?.Invoke(Current);
 		_gameSession.CurrentGameState = GameState.OnBoard;
+	}
+
+	private void AddStartingItems()
+	{
+		foreach (string itemId in _settings.StartingItemIds)
+		{
+			_ship.TryStore(_itemCatalog.Create(itemId));
+		}
 	}
 
 	public void Tick(TimeSpan elapsed)

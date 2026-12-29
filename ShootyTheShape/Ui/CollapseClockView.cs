@@ -18,7 +18,7 @@ internal sealed class CollapseClockView
 		_canvas = canvas;
 	}
 
-	public void Draw(Iteration iteration)
+	public void Draw(Iteration iteration, bool isPaused = false)
 	{
 		IterationClock clock = iteration.Clock;
 		Color color = Color.White;
@@ -33,7 +33,17 @@ internal sealed class CollapseClockView
 		float centre = UiCanvas.ScreenSize.X / 2f;
 		_canvas.CentredText(UiCanvas.FormatTime(clock.Remaining), new Vector2(centre, 20), color, TimerTextScale);
 		_canvas.CentredText(
-			clock.IsCollapseImminent ? "The universe is collapsing" : $"Iteration {iteration.Number}",
+			GetCaption(iteration, isPaused),
 			new Vector2(centre, 80), color * .8f, UiCanvas.SmallText);
+	}
+
+	private static string GetCaption(Iteration iteration, bool isPaused)
+	{
+		if (isPaused)
+		{
+			return $"Iteration {iteration.Number} - time paused";
+		}
+
+		return iteration.Clock.IsCollapseImminent ? "The universe is collapsing" : $"Iteration {iteration.Number}";
 	}
 }

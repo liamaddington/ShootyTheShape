@@ -31,7 +31,7 @@ public class ShipStateTests
 	{
 		var stats = new ShipStats(new[] { _loadout });
 
-		_ship.TryEquip(AddToCargo("plasma-overcharger"));
+		_ship.TryEquip(AddToShip("plasma-overcharger"));
 
 		Assert.Equal(1.5f, stats.GetMultiplier(StatType.WeaponDamage, WeaponName.HomingPlasmaBurstCannon));
 		Assert.Equal(1f, stats.GetMultiplier(StatType.WeaponDamage, WeaponName.BasicShot));
@@ -42,8 +42,8 @@ public class ShipStateTests
 	public void BonusesAddTogetherAndStopWhenUnequipped()
 	{
 		var stats = new ShipStats(new[] { _loadout });
-		_ship.TryEquip(AddToCargo("plasma-overcharger"));
-		_ship.TryEquip(AddToCargo("unstable-core"));
+		_ship.TryEquip(AddToShip("plasma-overcharger"));
+		_ship.TryEquip(AddToShip("unstable-core"));
 
 		Assert.Equal(2.5f, stats.GetMultiplier(StatType.WeaponDamage, WeaponName.HomingPlasmaBurstCannon));
 		Assert.Equal(2f, stats.GetMultiplier(StatType.WeaponDamage, WeaponName.BasicShot));
@@ -70,13 +70,13 @@ public class ShipStateTests
 	[Fact]
 	public void EquippingWithEverythingFullSwapsItemsWithoutLosingAny()
 	{
-		_ship.TryEquip(AddToCargo("heavy-rounds"));
-		_ship.TryEquip(AddToCargo("heavy-rounds"));
-		ItemInstance replacement = AddToCargo("plasma-coolant");
+		_ship.TryEquip(AddToShip("heavy-rounds"));
+		_ship.TryEquip(AddToShip("heavy-rounds"));
+		ItemInstance replacement = AddToShip("plasma-coolant");
 
 		while (!_ship.Cargo.IsFull)
 		{
-			AddToCargo("lava-lamp");
+			AddToShip("plasma-accelerator");
 		}
 
 		Assert.True(_ship.TryEquip(replacement));
@@ -88,12 +88,12 @@ public class ShipStateTests
 	[Fact]
 	public void UnequippingWithAFullCargoHoldKeepsTheItemEquipped()
 	{
-		ItemInstance item = AddToCargo("ion-thrusters");
+		ItemInstance item = AddToShip("ion-thrusters");
 		_ship.TryEquip(item);
 
 		while (!_ship.Cargo.IsFull)
 		{
-			AddToCargo("lava-lamp");
+			AddToShip("plasma-accelerator");
 		}
 
 		EquipmentSlot engine = _loadout.Slots.Single(slot => slot.Type == EquipmentSlotType.Engine);
@@ -105,51 +105,85 @@ public class ShipStateTests
 	[Fact]
 	public void DecorationsCanBePlacedAndPickedUp()
 	{
-		ItemInstance fern = AddToCargo(ItemCatalog.PottedFern);
+		ItemInstance fern = AddToShip(ItemCatalog.PottedFern);
 
 		Assert.True(_ship.TryPlaceDecoration(fern, FloorTile));
-		Assert.Empty(_ship.Cargo.Items);
+		Assert.Empty(_ship.Decorations.Items);
 		Assert.Same(fern, _ship.Decor.Placements[FloorTile]);
 
 		Assert.True(_ship.TryPickUpDecoration(FloorTile));
-		Assert.Same(fern, Assert.Single(_ship.Cargo.Items));
+		Assert.Same(fern, Assert.Single(_ship.Decorations.Items));
 		Assert.Empty(_ship.Decor.Placements);
 	}
 
 	[Fact]
 	public void DecorationsCannotGoOutsideOnStationsOrOnEachOther()
 	{
-		ItemInstance fern = AddToCargo(ItemCatalog.PottedFern);
-		_ship.TryPlaceDecoration(AddToCargo("lava-lamp"), FloorTile);
+		ItemInstance fern = AddToShip(ItemCatalog.PottedFern);
+		_ship.TryPlaceDecoration(AddToShip("lava-lamp"), FloorTile);
 
 		Assert.False(_ship.TryPlaceDecoration(fern, FloorTile));
 		Assert.False(_ship.TryPlaceDecoration(fern, new Point(-1, 0)));
 		Assert.False(_ship.TryPlaceDecoration(fern, _interior.Stations[0].Tiles.Location));
-		Assert.Contains(fern, _ship.Cargo.Items);
+		Assert.Contains(fern, _ship.Decorations.Items);
 	}
 
 	[Fact]
 	public void EquipmentCannotBePlacedAsADecoration()
 	{
-		ItemInstance item = AddToCargo("ion-thrusters");
+		ItemInstance item = AddToShip("ion-thrusters");
 
 		Assert.False(_ship.TryPlaceDecoration(item, FloorTile));
 		Assert.Contains(item, _ship.Cargo.Items);
 	}
 
 	[Fact]
+	public void DecorationsAreUnlimitedAndDoNotUseCargoSpace()
+	{
+		for (int i = 0; i < 500; i++)
+		{
+			AddToShip("lava-lamp");
+		}
+
+		Assert.Equal(500, _ship.Decorations.Items.Count);
+		Assert.Empty(_ship.Cargo.Items);
+	}
+
+	[Fact]
+	public void DecorationsCanStillBeCollectedWhenTheCargoHoldIsFull()
+	{
+		while (!_ship.Cargo.IsFull)
+		{
+			AddToShip("plasma-accelerator");
+		}
+
+		Assert.True(_ship.CanStore(_catalog.Create("lava-lamp")));
+		Assert.False(_ship.CanStore(_catalog.Create("heavy-rounds")));
+		Assert.False(_ship.TryStore(_catalog.Create("heavy-rounds")));
+	}
+
+	[Fact]
+	public void VaultSpaceIsNotWastedOnDecorations()
+	{
+		ItemInstance lamp = AddToShip("lava-lamp");
+
+		Assert.False(_ship.Decorations.TryMoveTo(_ship.Vault, lamp));
+		Assert.Contains(lamp, _ship.Decorations.Items);
+	}
+
+	[Fact]
 	public void VaultRejectsItemsWhichCannotPersist()
 	{
-		ItemInstance core = AddToCargo("unstable-core");
+		ItemInstance core = AddToShip("unstable-core");
 
 		Assert.False(_ship.Cargo.TryMoveTo(_ship.Vault, core));
 		Assert.Contains(core, _ship.Cargo.Items);
 	}
 
-	private ItemInstance AddToCargo(string itemId)
+	private ItemInstance AddToShip(string itemId)
 	{
 		ItemInstance item = _catalog.Create(itemId);
-		Assert.True(_ship.Cargo.TryAdd(item));
+		Assert.True(_ship.TryStore(item));
 		return item;
 	}
 }

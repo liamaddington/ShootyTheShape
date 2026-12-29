@@ -26,7 +26,8 @@ public interface IInputService
 
 	bool InteractPressed();
 
-	bool BoardShipPressed();
+	/// <summary>Whether the player asked to go between the ship's interior and space this frame.</summary>
+	bool SwitchViewPressed();
 
 	bool DebugSkipTimePressed();
 

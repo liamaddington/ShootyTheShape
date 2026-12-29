@@ -40,15 +40,15 @@ public class IterationManagerTests
 	}
 
 	[Fact]
-	public void OnlyVaultItemsSurviveTheCollapse()
+	public void OnlyVaultItemsAndDecorationsSurviveTheCollapse()
 	{
 		ItemInstance stored = _catalog.Create("plasma-overcharger");
 		ItemInstance equipped = _catalog.Create("ion-thrusters");
 		ItemInstance placed = _catalog.Create("lava-lamp");
-		_ship.Cargo.TryAdd(stored);
-		_ship.Cargo.TryAdd(equipped);
-		_ship.Cargo.TryAdd(placed);
-		_ship.Cargo.TryAdd(_catalog.Create("heavy-rounds"));
+		_ship.TryStore(stored);
+		_ship.TryStore(equipped);
+		_ship.TryStore(placed);
+		_ship.TryStore(_catalog.Create("heavy-rounds"));
 		_ship.Cargo.TryMoveTo(_ship.Vault, stored);
 		_ship.TryEquip(equipped);
 		_ship.TryPlaceDecoration(placed, new Point(5, 5));
@@ -57,9 +57,10 @@ public class IterationManagerTests
 		_iterationManager.BeginNextIteration();
 
 		Assert.Same(stored, Assert.Single(_ship.Vault.Items));
-		Assert.Equal(ItemCatalog.PottedFern, Assert.Single(_ship.Cargo.Items).Definition.Id);
+		Assert.Empty(_ship.Cargo.Items);
+		Assert.Equal(ItemCatalog.PottedFern, Assert.Single(_ship.Decorations.Items).Definition.Id);
 		Assert.All(_ship.Loadout.Slots, slot => Assert.True(slot.IsEmpty));
-		Assert.Empty(_ship.Decor.Placements);
+		Assert.Same(placed, _ship.Decor.Placements[new Point(5, 5)]);
 	}
 
 	[Fact]

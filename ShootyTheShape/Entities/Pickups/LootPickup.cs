@@ -20,7 +20,7 @@ public class LootPickup : Entity
 	private Func<ItemInstance, bool> _tryCollect { get; }
 	private Func<bool> _canCollect { get; }
 
-	/// <param name="canCollect">Whether there is currently room for an item.</param>
+	/// <param name="canCollect">Whether there is currently room for the item.</param>
 	/// <param name="tryCollect">Gives the item to the player, returning whether they took it.</param>
 	public LootPickup(
 		Vector2 position,

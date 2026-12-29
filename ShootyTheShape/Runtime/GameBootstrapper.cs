@@ -94,6 +94,7 @@ public sealed class GameBootstrapper
 			serviceProvider.GetRequiredService<IRenderService>(),
 			serviceProvider.GetRequiredService<GameSession>(),
 			_game.Exit));
+		services.AddSingleton<BoardingTransition>();
 		services.AddSingleton<ScreenStateManager>();
 
 		AddUniverse(services);
@@ -146,6 +147,7 @@ public sealed class GameBootstrapper
 		services.AddSingleton<ShipInteriorView>();
 		services.AddSingleton<DecorationTool>();
 		services.AddSingleton<CargoPanel>();
+		services.AddSingleton<DecorationPanel>();
 		services.AddSingleton<VaultPanel>();
 	}
 

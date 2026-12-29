@@ -15,12 +15,12 @@ public sealed class RogueLikeSettings
 	public TimeSpan CollapseWarningDuration { get; init; } = TimeSpan.FromMinutes(1);
 
 	/// <summary>Whether time keeps passing while the player is walking around their ship.</summary>
-	public bool ClockRunsOnBoard { get; init; } = true;
+	public bool ClockRunsOnBoard { get; init; } = false;
 
 	public Point SectorSize { get; init; } = new Point(5760, 3240);
 	public int CargoCapacity { get; init; } = 12;
 	public int VaultCapacity { get; init; } = 4;
 
-	/// <summary>Items placed in the cargo hold at the beginning of every iteration.</summary>
+	/// <summary>Items already on board when the very first iteration begins.</summary>
 	public IReadOnlyList<string> StartingItemIds { get; init; } = new[] { ItemCatalog.PottedFern };
 }

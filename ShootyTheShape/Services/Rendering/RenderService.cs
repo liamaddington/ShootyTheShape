@@ -15,6 +15,8 @@ public class RenderService : IRenderService
 	private Vector2 _cameraPosition { get; set; }
 	private bool _cameraHasBeenInitialized { get; set; }
 
+	public float ScreenZoom { get; set; } = 1;
+
 	public RenderService(Game game,
 		GraphicsDevice graphicsDevice,
 		int width,
@@ -54,6 +56,7 @@ public class RenderService : IRenderService
 	{
 		_spriteBatch.End();
 		_graphicsDevice.SetRenderTarget(null);
+		_graphicsDevice.Clear(Color.Black);
 
 		DrawAllTexturesToDisplay();
 	}
@@ -61,15 +64,15 @@ public class RenderService : IRenderService
 	private void DrawAllTexturesToDisplay()
 	{
 		_spriteBatch.Begin(SpriteSortMode.Texture, BlendState.AlphaBlend,
-			SamplerState.PointClamp, DepthStencilState.Default,
+			SamplerState.LinearClamp, DepthStencilState.Default,
 			RasterizerState.CullNone);
 		Draw(_mainRenderTarget,
-			Vector2.Zero,
+			_renderTargetSize / 2f,
 			null,
 			Color.White,
 			0f,
-			Vector2.Zero,
-			1f, //TODO: Create calculation that will scale the game to any resolution
+			_renderTargetSize / 2f,
+			ScreenZoom, //TODO: Create calculation that will scale the game to any resolution
 			SpriteEffects.None,
 			0);
 		_spriteBatch.End();

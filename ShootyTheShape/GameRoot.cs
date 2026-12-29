@@ -75,7 +75,7 @@ public class GameRoot : Game
 			this.Exit();
 		}
 
-		_bootstrapper.ScreenStateManager.Update();
+		_bootstrapper.ScreenStateManager.Update(gameTime.ElapsedGameTime);
 
 		base.Update(gameTime);
 	}

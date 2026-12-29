@@ -168,7 +168,7 @@ public class InputService : GameComponent, IInputService
 		return WasKeyPressed(Keys.E) || WasGamepadButtonPressed(Buttons.A);
 	}
 
-	public bool BoardShipPressed()
+	public bool SwitchViewPressed()
 	{
 		return WasKeyPressed(Keys.Tab) || WasGamepadButtonPressed(Buttons.Y);
 	}

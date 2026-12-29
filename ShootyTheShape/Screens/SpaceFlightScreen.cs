@@ -64,6 +64,9 @@ internal sealed class SpaceFlightScreen : IGameScreen
 	{
 		GameRoot.PlayArea = new OpenPlayArea(() => PlayerShip.Instance.Position, DespawnRange);
 		_renderService.SnapCameraPosition(PlayerShip.Instance.Position);
+
+		//The transition draws space before it starts updating, so the sector has to be known already
+		_sectorDirector.Update();
 	}
 
 	public void Update()
@@ -80,7 +83,7 @@ internal sealed class SpaceFlightScreen : IGameScreen
 			RunDebugCommands();
 		}
 
-		if (_inputService.BoardShipPressed() && !PlayerShip.Instance.IsDead)
+		if (_inputService.SwitchViewPressed() && !PlayerShip.Instance.IsDead)
 		{
 			_gameSession.CurrentGameState = GameState.OnBoard;
 		}

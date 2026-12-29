@@ -40,9 +40,4 @@ public sealed class DecorLayout
 	{
 		return _placements.Remove(tile);
 	}
-
-	public void Clear()
-	{
-		_placements.Clear();
-	}
 }

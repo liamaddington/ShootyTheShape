@@ -1,8 +1,5 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using ShootyTheShape.Items;
-using ShootyTheShape.Items.Enums;
 using ShootyTheShape.Services.Input;
 using ShootyTheShape.Ship;
 using ShootyTheShape.Ui;
@@ -10,39 +7,22 @@ using ShootyTheShape.Ui;
 namespace ShootyTheShape.OnBoard.Panels;
 
 /// <summary>
-/// Equips items from the cargo hold and picks decorations to place.
+/// Moves items between the cargo hold and the ship's equipment slots.
 /// </summary>
-internal sealed class CargoPanel : ItemTransferPanel
+internal sealed class CargoPanel : ItemColumnsPanel
 {
-	protected override string OtherTitle => "Equipped";
-	protected override string Hint => "[Click] Equip / unequip, or place a decoration";
-
-	/// <summary>Raised when the player chooses a decoration to place.</summary>
-	public event Action<ItemInstance> DecorationChosen;
-
 	public CargoPanel(ShipState ship, UiCanvas canvas, IInputService inputService)
-		: base(ship, canvas, inputService)
+		: base(
+			canvas,
+			inputService,
+			"[Click] Equip / unequip",
+			ItemColumn.ForSlots(ship.Cargo, item => ship.TryEquip(item)),
+			new ItemColumn(() => "Equipped", () => GetEquipmentRows(ship), row => ship.TryUnequip(ship.Loadout.Slots[row])))
 	{
 	}
 
-	protected override IReadOnlyList<ItemRow> GetOtherRows()
+	private static IReadOnlyList<ItemRow> GetEquipmentRows(ShipState ship)
 	{
-		return Ship.Loadout.Slots.Select(slot => new ItemRow(slot.Item, slot.Name)).ToList();
-	}
-
-	protected override void OnCargoItemClicked(ItemInstance item)
-	{
-		if (item.Definition.Category == ItemCategory.Decoration)
-		{
-			DecorationChosen?.Invoke(item);
-			return;
-		}
-
-		Ship.TryEquip(item);
-	}
-
-	protected override void OnOtherRowClicked(int row)
-	{
-		Ship.TryUnequip(Ship.Loadout.Slots[row]);
+		return ship.Loadout.Slots.Select(slot => new ItemRow(slot.Item, slot.Name)).ToList();
 	}
 }

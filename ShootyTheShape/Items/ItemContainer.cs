@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace ShootyTheShape.Items;
 
 /// <summary>
-/// Limited item storage which can optionally restrict what it accepts.
+/// Item storage which can optionally limit how much, and what, it accepts.
 /// </summary>
 public sealed class ItemContainer
 {
@@ -12,11 +12,14 @@ public sealed class ItemContainer
 	private readonly Predicate<ItemInstance> _acceptsItem;
 
 	public string Name { get; }
-	public int Capacity { get; }
+
+	/// <summary>The most items which fit, or null when there is no limit.</summary>
+	public int? Capacity { get; }
+
 	public IReadOnlyList<ItemInstance> Items => _items;
 	public bool IsFull => _items.Count >= Capacity;
 
-	public ItemContainer(string name, int capacity, Predicate<ItemInstance> acceptsItem = null)
+	public ItemContainer(string name, int? capacity, Predicate<ItemInstance> acceptsItem = null)
 	{
 		Name = name;
 		Capacity = capacity;

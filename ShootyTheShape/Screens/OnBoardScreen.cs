@@ -1,6 +1,5 @@
 using System;
 using ShootyTheShape.Enums;
-using ShootyTheShape.Items;
 using ShootyTheShape.OnBoard;
 using ShootyTheShape.OnBoard.Crew;
 using ShootyTheShape.OnBoard.Panels;
@@ -26,6 +25,7 @@ internal sealed class OnBoardScreen : IGameScreen
 	private readonly CrewMember _crew;
 	private readonly DecorationTool _decorationTool;
 	private readonly CargoPanel _cargoPanel;
+	private readonly DecorationPanel _decorationPanel;
 	private readonly VaultPanel _vaultPanel;
 	private readonly CollapseClockView _clockView;
 	private readonly NotificationFeed _notifications;
@@ -46,6 +46,7 @@ internal sealed class OnBoardScreen : IGameScreen
 		CrewMember crew,
 		DecorationTool decorationTool,
 		CargoPanel cargoPanel,
+		DecorationPanel decorationPanel,
 		VaultPanel vaultPanel,
 		CollapseClockView clockView,
 		NotificationFeed notifications,
@@ -61,13 +62,12 @@ internal sealed class OnBoardScreen : IGameScreen
 		_crew = crew;
 		_decorationTool = decorationTool;
 		_cargoPanel = cargoPanel;
+		_decorationPanel = decorationPanel;
 		_vaultPanel = vaultPanel;
 		_clockView = clockView;
 		_notifications = notifications;
 		_inputService = inputService;
 		_canvas = canvas;
-
-		_cargoPanel.DecorationChosen += BeginPlacingDecoration;
 	}
 
 	public void Enter()
@@ -82,7 +82,11 @@ internal sealed class OnBoardScreen : IGameScreen
 		TimeSpan elapsed = GameRoot.GameTime.ElapsedGameTime;
 		_notifications.Update(elapsed);
 
-		if (openPanel != null)
+		if (_inputService.SwitchViewPressed())
+		{
+			Launch();
+		}
+		else if (openPanel != null)
 		{
 			UpdateOpenPanel();
 		}
@@ -107,7 +111,7 @@ internal sealed class OnBoardScreen : IGameScreen
 			DrawPrompt();
 		}
 
-		_clockView.Draw(_iterationManager.Current);
+		_clockView.Draw(_iterationManager.Current, isPaused: !_settings.ClockRunsOnBoard);
 		openPanel?.Draw();
 		_notifications.Draw();
 	}
@@ -121,6 +125,11 @@ internal sealed class OnBoardScreen : IGameScreen
 		}
 
 		openPanel.Update();
+
+		if (_decorationTool.IsPlacing)
+		{
+			openPanel = null;
+		}
 	}
 
 	private void UpdateRoom()
@@ -141,10 +150,13 @@ internal sealed class OnBoardScreen : IGameScreen
 		switch (station)
 		{
 			case StationType.Helm:
-				_gameSession.CurrentGameState = GameState.SpaceFlight;
+				Launch();
 				break;
 			case StationType.CargoHold:
 				openPanel = _cargoPanel;
+				break;
+			case StationType.Decorations:
+				openPanel = _decorationPanel;
 				break;
 			case StationType.Vault:
 				openPanel = _vaultPanel;
@@ -154,10 +166,9 @@ internal sealed class OnBoardScreen : IGameScreen
 		}
 	}
 
-	private void BeginPlacingDecoration(ItemInstance item)
+	private void Launch()
 	{
-		openPanel = null;
-		_decorationTool.BeginPlacing(item);
+		_gameSession.CurrentGameState = GameState.SpaceFlight;
 	}
 
 	private void DrawPrompt()
@@ -172,8 +183,8 @@ internal sealed class OnBoardScreen : IGameScreen
 
 		ShipStation station = _interior.GetStationInReach(_crew.Position);
 		string prompt = station == null
-			? "[WASD] Walk   [E] Use a station   [Right click] Pick up a decoration"
-			: $"[E] {station.Prompt}";
+			? "[WASD] Walk   [E] Use a station   [Right click] Pick up a decoration   [Tab] Launch"
+			: $"[E] {station.Prompt}   [Tab] Launch";
 
 		_canvas.CentredText(prompt, position, station == null ? Color.Gray : Color.White);
 	}
