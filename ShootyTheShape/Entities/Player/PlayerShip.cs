@@ -79,8 +79,8 @@ public class PlayerShip : Entity
 		Radius = 10;
 		Orientation = 0;
 
-		_primaryWeapon = new HomingPlasmaBurstCannon(this, contentService, audioService, renderService, inputService, shipStats, 1, 1, 1, 1);
-		_secondaryWeapon = new BasicShot(this, contentService, audioService, renderService, inputService, shipStats, 1, 1, 1, 1);
+		_primaryWeapon = new BasicShot(this, contentService, audioService, renderService, inputService, shipStats, 1, 1, 1, 1);
+		_secondaryWeapon = new HomingPlasmaBurstCannon(this, contentService, audioService, renderService, inputService, shipStats, 1, 1, 1, 1);
 	}
 
 	public override void Update()
@@ -115,8 +115,7 @@ public class PlayerShip : Entity
 		Orientation = MathHelper.WrapAngle(Orientation + steeringInput * SteeringSpeed);
 		ApplyThrottle(throttleInput);
 
-		var forwardDirection = new Vector2((float)Math.Cos(Orientation), (float)Math.Sin(Orientation));
-		Velocity = forwardDirection * _currentMovementSpeed;
+		Velocity = Orientation.ToDirection() * _currentMovementSpeed;
 		Position += Velocity;
 		Position = GameRoot.ClampToArena(Position, Size / 2);
 	}
@@ -158,8 +157,7 @@ public class PlayerShip : Entity
 	{
 		if (_inputService.PrimaryFire())
 		{
-			Vector2 aim = _inputService.GetAimDirection();
-			if (aim.LengthSquared() > 0 && cooldownRemaining <= 0)
+			if (cooldownRemaining <= 0)
 			{
 				_primaryWeapon.Fire();
 			}

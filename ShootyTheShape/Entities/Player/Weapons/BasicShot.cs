@@ -8,13 +8,18 @@ using ShootyTheShape.Ship.Stats;
 
 namespace ShootyTheShape.Entities.Player.Weapons;
 
+/// <summary>
+/// Fires straight ahead from the front of the ship, wherever the player is aiming.
+/// </summary>
 internal class BasicShot : Weapon
 {
+	private const float MuzzleDistance = 40;
+
 	public override WeaponName Name => WeaponName.BasicShot;
 
 	internal override float BaseDamage { get; set; } = 1f;
 	internal override float BaseFireRate { get; set; } = 10;
-	internal override float BaseShotVelocity { get; set; } = 1f;
+	internal override float BaseShotVelocity { get; set; } = 14f;
 	internal override float BaseAccuracy { get; set; } = .2F;
 	internal override float BulletRadius { get; set; } = 8f;
 
@@ -46,15 +51,17 @@ internal class BasicShot : Weapon
 
 	public override void Fire()
 	{
-		var aimAngle = inputService.GetAimDirection().ToAngle();
-
 		if (ShotCooldown >= CurrentCooldown)
 		{
-			var positionOffset = new Vector2(1, 1);
+			Vector2 forward = entityWithWeaponEquipped.Orientation.ToDirection();
 
-			var bullet = new Bullet(entityWithWeaponEquipped.Position + positionOffset, contentService, audioService, renderService)
+			var bullet = new Bullet(entityWithWeaponEquipped.Position + forward * MuzzleDistance, contentService, audioService, renderService)
 			{
-				Damage = CurrentDamage
+				Damage = CurrentDamage,
+				Orientation = entityWithWeaponEquipped.Orientation,
+
+				//Includes the ship's own movement, otherwise flying fast would let it catch up with its bullets
+				Velocity = forward * CurrentShotVelocity + entityWithWeaponEquipped.Velocity
 			};
 
 			ActiveBullets.Add(bullet.Id, bullet);
