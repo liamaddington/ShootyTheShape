@@ -1,52 +1,29 @@
-using System;
-using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Media;
-using ShootyTheShape.Entities.Player;
-using ShootyTheShape.Entities.Projectiles.Enums;
-using ShootyTheShape.Enums;
-using ShootyTheShape.Managers;
-using ShootyTheShape.Menus.MainMenu;
-using ShootyTheShape.Services.Audio;
-using ShootyTheShape.Services.Content;
-using ShootyTheShape.Services.Input;
-using ShootyTheShape.Services.Rendering;
-using ShootyTheShape.Services.Spawning;
+using ShootyTheShape.Runtime;
 
 namespace ShootyTheShape;
 
 public class GameRoot : Game
 {
+	private const int ArenaScreenCount = 3;
+
 	// some helpful static properties
-	public static GameRoot Instance { get; private set; }
-	public static Viewport Viewport { get { return Instance.GraphicsDevice.Viewport; } }
+	public static Viewport Viewport { get { return Graphics.GraphicsDevice.Viewport; } }
 	public static Vector2 ScreenSize { get { return new Vector2(Viewport.Width, Viewport.Height); } }
+	public static Vector2 ArenaSize { get; private set; }
+	public static Rectangle ArenaBounds => new Rectangle(0, 0, (int)ArenaSize.X, (int)ArenaSize.Y);
 	public static GameTime GameTime { get; private set; }
 
 	public static GraphicsDeviceManager Graphics;
-
-	public static GameState CurrentGameState;
-
-	private IRenderService renderService;
-
-	private string contentRoot = @"Content";
-
-	IContentService contentService;
-	IAudioService audioService;
 
 	public static bool DebugModeStats = true;
 
 	public static bool NoEnemyMode = true;
 
-	public static IServiceProvider ServiceProvider;
-
-	private IInputService input;
-
-	private ScreenStateManager screenStateManager;
+	private GameBootstrapper _bootstrapper;
 
 	public GameRoot()
 	{
-		Instance = this;
 		Graphics = new GraphicsDeviceManager(this);
 
 		Graphics.IsFullScreen = false;
@@ -55,87 +32,60 @@ public class GameRoot : Game
 		//Scaling will be handled inside the RenderService
 		Graphics.PreferredBackBufferWidth = 1920;
 		Graphics.PreferredBackBufferHeight = 1080;
+		ArenaSize = new Vector2(
+			Graphics.PreferredBackBufferWidth * ArenaScreenCount,
+			Graphics.PreferredBackBufferHeight * ArenaScreenCount);
+	}
+
+	public static Vector2 ClampToArena(Vector2 position, Vector2 halfObjectSize)
+	{
+		return Vector2.Clamp(position, halfObjectSize, ArenaSize - halfObjectSize);
+	}
+
+	public static bool IsOutsideArena(Vector2 position, float radius)
+	{
+		return position.X - radius < ArenaBounds.Left ||
+			position.X + radius > ArenaBounds.Right ||
+			position.Y - radius < ArenaBounds.Top ||
+			position.Y + radius > ArenaBounds.Bottom;
 	}
 
 	protected override void Initialize()
 	{
 		base.Initialize();
 
-		//Key sub-systems that should throw compile error if ever their parameters do not exist
-		this.contentService = new ContentService(this.Services, contentRoot);
-		this.audioService = new AudioService(this.Services, contentRoot);
-		ISpawnService spawnService = new SpawnService();
-
 		GraphicsDevice.DepthStencilState = DepthStencilState.Default;
 
-		PresentationParameters presentationParameters = GraphicsDevice.PresentationParameters;
-		renderService = new RenderService(this,
-			GraphicsDevice,
-			presentationParameters.BackBufferWidth,
-			presentationParameters.BackBufferHeight,
-			false,
-			presentationParameters.BackBufferFormat,
-			DepthFormat.Depth24,
-			new SpriteBatch(GraphicsDevice));
-
-		//Components used to throughout the entire lifetime of the game
-		this.input = new InputService(this);
-
-		//Add services to the GameServiceProvider object
-		Services.AddService(typeof(IContentService), contentService);
-		Services.AddService(typeof(IAudioService), audioService);
-		Services.AddService(typeof(IRenderService), renderService);
-		Services.AddService(typeof(ISpawnService), spawnService);
-		Services.AddService(typeof(IInputService), input);
-
-		//Instantiate global IServiceProvider using the assigned services above
-		ServiceProvider = this.Services;
-
 		this.IsMouseVisible = true;
-
-		contentService.LoadBackgrounds();
-		contentService.LoadButtons();
-		contentService.LoadFonts();
-		contentService.LoadHudElements();
-		contentService.LoadBulletType(BulletTypes.Bullet);
-		audioService.LoadBgm();
-		audioService.LoadSfx();
-
-		EntityManager.Add(PlayerShip.Instance);
-
-		SoundEffect.MasterVolume = 0.5f;
-
-		MediaPlayer.IsRepeating = true;
-		MediaPlayer.Volume = 0.5f;
-
-		LevelManager.LoadCurrentLevel();
-
-		this.screenStateManager = new ScreenStateManager(new MainMenu());
+		var gameSession = new GameSession();
+		_bootstrapper = new GameBootstrapper(this, gameSession);
+		_bootstrapper.Initialize();
 	}
 
 	protected override void Update(GameTime gameTime)
 	{
 		GameTime = gameTime;
-		input.Update();
+		_bootstrapper.Input.Update();
 
 		// Allows the game to exit
-		if (input.ExitGame())
+		if (_bootstrapper.Input.ExitGame())
 		{
 			this.Exit();
 		}
 
-		screenStateManager.Update();
+		_bootstrapper.ScreenStateManager.Update();
 
 		base.Update(gameTime);
 	}
 
-	public static void ResetGameInstance()
+	protected override void Dispose(bool disposing)
 	{
-		EntityManager.RemoveAllEnemies();
-		EntityManager.RemoveAllBosses();
-		CurrentGameStats.KillCounter = 0;
-		CurrentGameStats.RemainingLives = 3;
-		CurrentGameStats.BossWave = false;
-		CurrentGameStats.GameTimer.Restart();
+		if (disposing)
+		{
+			_bootstrapper?.Dispose();
+		}
+
+		base.Dispose(disposing);
 	}
+
 }
