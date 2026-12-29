@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework.Graphics;
+using ShootyTheShape.PlayAreas;
 using ShootyTheShape.Runtime;
 
 namespace ShootyTheShape;
@@ -12,6 +13,9 @@ public class GameRoot : Game
 	public static Vector2 ScreenSize { get { return new Vector2(Viewport.Width, Viewport.Height); } }
 	public static Vector2 ArenaSize { get; private set; }
 	public static Rectangle ArenaBounds => new Rectangle(0, 0, (int)ArenaSize.X, (int)ArenaSize.Y);
+	/// <summary>Limits where entities and the camera can go.</summary>
+	public static IPlayArea PlayArea { get; set; }
+
 	public static GameTime GameTime { get; private set; }
 
 	public static GraphicsDeviceManager Graphics;
@@ -35,19 +39,17 @@ public class GameRoot : Game
 		ArenaSize = new Vector2(
 			Graphics.PreferredBackBufferWidth * ArenaScreenCount,
 			Graphics.PreferredBackBufferHeight * ArenaScreenCount);
+		PlayArea = new BoundedPlayArea(ArenaSize);
 	}
 
 	public static Vector2 ClampToArena(Vector2 position, Vector2 halfObjectSize)
 	{
-		return Vector2.Clamp(position, halfObjectSize, ArenaSize - halfObjectSize);
+		return PlayArea.Clamp(position, halfObjectSize);
 	}
 
 	public static bool IsOutsideArena(Vector2 position, float radius)
 	{
-		return position.X - radius < ArenaBounds.Left ||
-			position.X + radius > ArenaBounds.Right ||
-			position.Y - radius < ArenaBounds.Top ||
-			position.Y + radius > ArenaBounds.Bottom;
+		return PlayArea.IsOutside(position, radius);
 	}
 
 	protected override void Initialize()
@@ -73,7 +75,7 @@ public class GameRoot : Game
 			this.Exit();
 		}
 
-		_bootstrapper.ScreenStateManager.Update();
+		_bootstrapper.ScreenStateManager.Update(gameTime.ElapsedGameTime);
 
 		base.Update(gameTime);
 	}

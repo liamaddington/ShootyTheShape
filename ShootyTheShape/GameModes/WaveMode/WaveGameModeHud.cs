@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework.Graphics;
 using ShootyTheShape.Enums;
 using ShootyTheShape.Managers;
@@ -6,6 +7,7 @@ using ShootyTheShape.Services.Rendering;
 
 namespace ShootyTheShape.GameModes.WaveMode;
 
+[Obsolete("The wave game mode has been replaced by the rogue-like mode. See IterationManager and SpaceFlightScreen.")]
 internal class WaveGameModeHud : IHud
 {
 	private string _killCountLabel { get; } = "Kills";

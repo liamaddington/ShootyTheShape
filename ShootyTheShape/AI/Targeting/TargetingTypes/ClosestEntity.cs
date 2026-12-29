@@ -51,8 +51,21 @@ internal class ClosestEntity : ITargeting
 		EntityManager.RemoveEntityFromDistanceMatrixDelegate += RemoveEntityFromDistanceMatrix;
 	}
 
+	//Without this every bullet ever fired would keep listening, and stay in memory, until the game closes
+	private void RemoveDelegatesFromEntityManager()
+	{
+		EntityManager.AddNewEntityToDistanceMatrixDelegate -= AddEntityToDistanceMatrix;
+		EntityManager.RemoveEntityFromDistanceMatrixDelegate -= RemoveEntityFromDistanceMatrix;
+	}
+
 	private void RemoveEntityFromDistanceMatrix(Guid entityId)
 	{
+		if (entityId == HostEntity.Id)
+		{
+			RemoveDelegatesFromEntityManager();
+			return;
+		}
+
 		DistanceMatrixStore.Remove(entityId);
 	}
 
@@ -121,7 +134,7 @@ internal class ClosestEntity : ITargeting
 			switch (type)
 			{
 				case EntityTypes.Enemy:
-					foreach (Enemy enemy in EntityManager.Enemies.Values)
+					foreach (Enemy enemy in EntityManager.Enemies.Values.Concat(EntityManager.Bosses.Values))
 					{
 						DistanceMatrixStore.Add(enemy.Id, new DistanceMatrixObject(HostEntity, enemy));
 					}

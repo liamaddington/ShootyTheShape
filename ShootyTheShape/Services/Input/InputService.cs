@@ -153,6 +153,41 @@ public class InputService : GameComponent, IInputService
 		return IsRightThumbstickActive();
 	}
 
+	public bool PrimaryFirePressed()
+	{
+		return mouseState.LeftButton == ButtonState.Pressed && lastMouseState.LeftButton == ButtonState.Released;
+	}
+
+	public bool SecondaryFirePressed()
+	{
+		return mouseState.RightButton == ButtonState.Pressed && lastMouseState.RightButton == ButtonState.Released;
+	}
+
+	public bool InteractPressed()
+	{
+		return WasKeyPressed(Keys.E) || WasGamepadButtonPressed(Buttons.A);
+	}
+
+	public bool SwitchViewPressed()
+	{
+		return WasKeyPressed(Keys.Tab) || WasGamepadButtonPressed(Buttons.Y);
+	}
+
+	public bool DebugSkipTimePressed()
+	{
+		return WasKeyPressed(Keys.F9);
+	}
+
+	public bool DebugSpawnLootPressed()
+	{
+		return WasKeyPressed(Keys.F10);
+	}
+
+	private bool WasKeyPressed(Keys key)
+	{
+		return keyboardState.IsKeyDown(key) && lastKeyboardState.IsKeyUp(key);
+	}
+
 	public bool AbilityOne()
 	{
 		throw new NotImplementedException();

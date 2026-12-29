@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using ShootyTheShape.Entities.Player.Weapons.Enums;
 using ShootyTheShape.Entities.Projectiles;
 using ShootyTheShape.Managers;
 using ShootyTheShape.Services.Audio;
 using ShootyTheShape.Services.Content;
 using ShootyTheShape.Services.Input;
 using ShootyTheShape.Services.Rendering;
+using ShootyTheShape.Ship.Stats;
 
 namespace ShootyTheShape.Entities.Player.Weapons;
 
@@ -15,6 +17,9 @@ public abstract class Weapon : IWeapon
 	protected IAudioService audioService { get; set; }
 	protected IContentService contentService { get; }
 	protected IRenderService renderService { get; }
+	private IShipStats _shipStats { get; }
+
+	public abstract WeaponName Name { get; }
 
 	protected Dictionary<Guid, Bullet> ActiveBullets = new();
 
@@ -36,11 +41,17 @@ public abstract class Weapon : IWeapon
 
 	internal float ShotCooldown { get; set; } = 0;
 
+	//The values to use when firing, which include any bonuses from the ship
+	protected float CurrentDamage => BaseDamage * DamageMultiplier * _shipStats.GetMultiplier(StatType.WeaponDamage, Name);
+	protected float CurrentShotVelocity => BaseShotVelocity * ShotSpeedMultiplier * _shipStats.GetMultiplier(StatType.WeaponShotSpeed, Name);
+	protected float CurrentCooldown => BaseFireRate / _shipStats.GetMultiplier(StatType.WeaponFireRate, Name);
+
 	internal Weapon(Entity entityWithWeaponEquipped,
 		IContentService contentService,
 		IAudioService audioService,
 		IRenderService renderService,
 		IInputService inputService,
+		IShipStats shipStats,
 		float damageMultiplier,
 		float fireRateMultiplier,
 		float shotSpeedMultiplier,
@@ -51,6 +62,7 @@ public abstract class Weapon : IWeapon
 		this.audioService = audioService;
 		this.renderService = renderService;
 		this.inputService = inputService;
+		_shipStats = shipStats;
 
 		this.DamageMultiplier = damageMultiplier;
 		this.FireRateMultiplier = fireRateMultiplier;
@@ -64,7 +76,7 @@ public abstract class Weapon : IWeapon
 
 	public void ApplyCooldowns()
 	{
-		if (ShotCooldown <= BaseFireRate)
+		if (ShotCooldown <= CurrentCooldown)
 		{
 			ShotCooldown++;
 		}

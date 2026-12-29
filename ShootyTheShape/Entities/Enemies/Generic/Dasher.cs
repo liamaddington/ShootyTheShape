@@ -40,6 +40,8 @@ internal class Dasher : Enemy
 					targetEntity: PlayerShip.Instance,
 					targetRange: 180)));
 
+		base.Name = EnemyName;
+
 		EntityManager.Add(this);
 	}
 }

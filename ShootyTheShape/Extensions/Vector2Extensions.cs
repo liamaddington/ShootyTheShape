@@ -21,6 +21,12 @@ public static class Vector2Extensions
 		return (float)Math.Atan2(vector.Y, vector.X);
 	}
 
+	// Convert direction angle to a 2D Vector with a length of 1
+	public static Vector2 ToDirection(this float angle)
+	{
+		return new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle));
+	}
+
 	public static float ToOppositeAngle(this Vector2 vector)
 	{
 		return (float)Math.Atan2(vector.Y * -1, vector.X * -1); //Change both of these values to their inverted position

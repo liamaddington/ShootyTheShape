@@ -1,5 +1,8 @@
+using System;
+
 namespace ShootyTheShape.GameModes.WaveMode;
 
+[Obsolete("The wave game mode has been replaced by the rogue-like mode. See IterationManager and SpaceFlightScreen.")]
 public static class WaveHudStats
 {
 	public static int KillsUntilNextWave = 0;

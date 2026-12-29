@@ -1,0 +1,31 @@
+using System;
+using System.Collections.Generic;
+using ShootyTheShape.Items.Enums;
+using ShootyTheShape.Services.Content.Enums;
+using ShootyTheShape.Ship.Stats;
+
+namespace ShootyTheShape.Items;
+
+/// <summary>
+/// Describes a kind of item. The copies the player owns are <see cref="ItemInstance"/>s.
+/// </summary>
+public sealed class ItemDefinition
+{
+	public string Id { get; init; }
+	public string Name { get; init; }
+	public string Description { get; init; }
+	public ItemCategory Category { get; init; }
+	public ItemRarity Rarity { get; init; }
+
+	/// <summary>The slot this item fits in. Only used by <see cref="ItemCategory.Equipment"/>.</summary>
+	public EquipmentSlotType Slot { get; init; }
+
+	public IReadOnlyList<StatModifier> Modifiers { get; init; } = Array.Empty<StatModifier>();
+
+	/// <summary>Whether the item can be placed in the vault and so survive the universe collapsing.</summary>
+	public bool CanPersist { get; init; } = true;
+
+	//Placeholder visuals until items have their own art
+	public PlaceholderShape Shape { get; init; } = PlaceholderShape.Diamond;
+	public Color Tint { get; init; } = Color.White;
+}

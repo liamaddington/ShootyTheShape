@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using ShootyTheShape.Entities.Enemies.Enums;
 using ShootyTheShape.GameModes.WaveGameMode;
@@ -8,6 +9,7 @@ using ShootyTheShape.Services.Spawning;
 
 namespace ShootyTheShape.Levels.NG.Aratif.WaveLevels;
 
+[Obsolete("The wave game mode has been replaced by the rogue-like mode. See IterationManager and SpaceFlightScreen.")]
 internal class AratifWaveMission1 : ILevel
 {
 	private WaveGameMode _level { get; }

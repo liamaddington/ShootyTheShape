@@ -6,6 +6,7 @@ using ShootyTheShape.Services.Audio;
 using ShootyTheShape.Services.Content;
 using ShootyTheShape.Services.Input;
 using ShootyTheShape.Services.Rendering;
+using ShootyTheShape.Ship.Stats;
 
 namespace ShootyTheShape.Entities.Player;
 
@@ -31,11 +32,12 @@ public class PlayerShip : Entity
 		IContentService contentService,
 		IAudioService audioService,
 		IRenderService renderService,
-		IInputService inputService)
+		IInputService inputService,
+		IShipStats shipStats)
 	{
 		if (instance == null)
 		{
-			instance = new PlayerShip(contentService, audioService, renderService, inputService);
+			instance = new PlayerShip(contentService, audioService, renderService, inputService, shipStats);
 		}
 
 		return instance;
@@ -53,6 +55,7 @@ public class PlayerShip : Entity
 	static Random rand = new Random();
 
 	private IInputService _inputService { get; }
+	private IShipStats _shipStats { get; }
 	private float _currentMovementSpeed { get; set; }
 
 	public Quaternion AimQuaternion;
@@ -64,18 +67,20 @@ public class PlayerShip : Entity
 		IContentService contentService,
 		IAudioService audioService,
 		IRenderService renderService,
-		IInputService inputService)
+		IInputService inputService,
+		IShipStats shipStats)
 		: base(contentService, audioService, renderService)
 	{
 		_inputService = inputService;
+		_shipStats = shipStats;
 
 		texture = contentService.GetPlayerShipTexture();
 		Position = GameRoot.ArenaSize / 2;
 		Radius = 10;
 		Orientation = 0;
 
-		_primaryWeapon = new HomingPlasmaBurstCannon(this, contentService, audioService, renderService, inputService, 1, 1, 1, 1);
-		_secondaryWeapon = new BasicShot(this, contentService, audioService, renderService, inputService, 1, 1, 1, 1);
+		_primaryWeapon = new BasicShot(this, contentService, audioService, renderService, inputService, shipStats, 1, 1, 1, 1);
+		_secondaryWeapon = new HomingPlasmaBurstCannon(this, contentService, audioService, renderService, inputService, shipStats, 1, 1, 1, 1);
 	}
 
 	public override void Update()
@@ -110,8 +115,7 @@ public class PlayerShip : Entity
 		Orientation = MathHelper.WrapAngle(Orientation + steeringInput * SteeringSpeed);
 		ApplyThrottle(throttleInput);
 
-		var forwardDirection = new Vector2((float)Math.Cos(Orientation), (float)Math.Sin(Orientation));
-		Velocity = forwardDirection * _currentMovementSpeed;
+		Velocity = Orientation.ToDirection() * _currentMovementSpeed;
 		Position += Velocity;
 		Position = GameRoot.ClampToArena(Position, Size / 2);
 	}
@@ -131,10 +135,11 @@ public class PlayerShip : Entity
 			_currentMovementSpeed = MathHelper.Lerp(_currentMovementSpeed, 0, RollingResistance);
 		}
 
+		float speedMultiplier = _shipStats.GetMultiplier(StatType.ShipSpeed);
 		_currentMovementSpeed = MathHelper.Clamp(
 			_currentMovementSpeed,
-			-MaximumReverseSpeed,
-			MaximumForwardSpeed);
+			-MaximumReverseSpeed * speedMultiplier,
+			MaximumForwardSpeed * speedMultiplier);
 
 		if (Math.Abs(_currentMovementSpeed) < 0.01f)
 		{
@@ -152,8 +157,7 @@ public class PlayerShip : Entity
 	{
 		if (_inputService.PrimaryFire())
 		{
-			Vector2 aim = _inputService.GetAimDirection();
-			if (aim.LengthSquared() > 0 && cooldownRemaining <= 0)
+			if (cooldownRemaining <= 0)
 			{
 				_primaryWeapon.Fire();
 			}
@@ -203,5 +207,17 @@ public class PlayerShip : Entity
 		framesUntilRespawn = 60;
 		_currentMovementSpeed = 0;
 		Velocity = Vector2.Zero;
+	}
+
+	/// <summary>Returns the ship to how it was when it was created, at the given position.</summary>
+	public void Reset(Vector2 position)
+	{
+		Position = position;
+		Orientation = 0;
+		Velocity = Vector2.Zero;
+		_currentMovementSpeed = 0;
+		framesUntilRespawn = 0;
+		invulnerabilityTimer = 0;
+		IsInvulnerable = false;
 	}
 }

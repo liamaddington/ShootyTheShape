@@ -1,3 +1,4 @@
+using System;
 using ShootyTheShape.Levels;
 using ShootyTheShape.Runtime;
 using ShootyTheShape.Services.Content;
@@ -6,6 +7,7 @@ using ShootyTheShape.Services.Spawning;
 
 namespace ShootyTheShape.GameModes;
 
+[Obsolete("The wave game mode has been replaced by the rogue-like mode. See IterationManager and SpaceFlightScreen.")]
 internal abstract class GameModeBaseClass : ILevel
 {
 	protected ISpawnService SpawnService { get; }

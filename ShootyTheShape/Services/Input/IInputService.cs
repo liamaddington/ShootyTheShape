@@ -18,6 +18,21 @@ public interface IInputService
 
 	bool SecondaryFire();
 
+	/// <summary>Whether primary fire was pressed this frame, rather than being held.</summary>
+	bool PrimaryFirePressed();
+
+	/// <summary>Whether secondary fire was pressed this frame, rather than being held.</summary>
+	bool SecondaryFirePressed();
+
+	bool InteractPressed();
+
+	/// <summary>Whether the player asked to go between the ship's interior and space this frame.</summary>
+	bool SwitchViewPressed();
+
+	bool DebugSkipTimePressed();
+
+	bool DebugSpawnLootPressed();
+
 	bool AbilityOne();
 	bool AbilityTwo();
 	bool AbilityThree();

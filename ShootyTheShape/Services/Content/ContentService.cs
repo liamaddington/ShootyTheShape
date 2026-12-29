@@ -7,6 +7,7 @@ using ShootyTheShape.Entities.Projectiles.Enums;
 using ShootyTheShape.Enums;
 using ShootyTheShape.Menus;
 using ShootyTheShape.Menus.MainMenu.Enums;
+using ShootyTheShape.Services.Content.Enums;
 
 namespace ShootyTheShape.Services.Content;
 
@@ -23,6 +24,8 @@ public class ContentService : ContentManager, IContentService
 	public Dictionary<Backgrounds, Texture2D> BackgroundTextures = new();
 
 	public Dictionary<FontStyles, SpriteFont> Fonts = new();
+
+	private Dictionary<PlaceholderShape, Texture2D> _placeholderTextures { get; } = new();
 
 	//Enemies
 	public Texture2D Player { get; set; }
@@ -90,6 +93,11 @@ public class ContentService : ContentManager, IContentService
 
 	private void LoadEnemy(EnemyName enemyName)
 	{
+		if (EnemyTextures.ContainsKey(enemyName))
+		{
+			return;
+		}
+
 		try
 		{
 			EnemyTextures.Add(enemyName, base.Load<Texture2D>(contentPath + enemyName.ToString()));
@@ -142,6 +150,18 @@ public class ContentService : ContentManager, IContentService
 	public Texture2D GetButtonTexture(UiButtons button)
 	{
 		ButtonTextures.TryGetValue(button, out Texture2D texture);
+		return texture;
+	}
+
+	public Texture2D GetPlaceholderTexture(PlaceholderShape shape)
+	{
+		if (!_placeholderTextures.TryGetValue(shape, out Texture2D texture))
+		{
+			var graphicsDeviceService = (IGraphicsDeviceService)ServiceProvider.GetService(typeof(IGraphicsDeviceService));
+			texture = PlaceholderTextureFactory.Create(graphicsDeviceService.GraphicsDevice, shape);
+			_placeholderTextures.Add(shape, texture);
+		}
+
 		return texture;
 	}
 

@@ -8,11 +8,14 @@ public class RenderService : IRenderService
 
 	private RenderTarget2D _mainRenderTarget { get; }
 	private SpriteBatch _spriteBatch { get; }
+	private Texture2D _pixel { get; }
 
 	private GraphicsDevice _graphicsDevice { get; }
 	private Vector2 _renderTargetSize { get; }
 	private Vector2 _cameraPosition { get; set; }
 	private bool _cameraHasBeenInitialized { get; set; }
+
+	public float ScreenZoom { get; set; } = 1;
 
 	public RenderService(Game game,
 		GraphicsDevice graphicsDevice,
@@ -34,13 +37,17 @@ public class RenderService : IRenderService
 		_renderTargetSize = new Vector2(width, height);
 
 		_spriteBatch = spriteBatch;
+
+		_pixel = new Texture2D(graphicsDevice, 1, 1);
+		_pixel.SetData(new[] { Color.White });
 	}
 
 	public void StartRenderer()
 	{
 		_graphicsDevice.Clear(Color.Blue);
 		_graphicsDevice.SetRenderTarget(_mainRenderTarget);
-		_spriteBatch.Begin(SpriteSortMode.Texture, BlendState.AlphaBlend,
+		//Deferred draws in the order it is called, which overlapping UI and backgrounds rely on
+		_spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
 			SamplerState.LinearClamp, DepthStencilState.Default,
 			RasterizerState.CullNone);
 	}
@@ -49,6 +56,7 @@ public class RenderService : IRenderService
 	{
 		_spriteBatch.End();
 		_graphicsDevice.SetRenderTarget(null);
+		_graphicsDevice.Clear(Color.Black);
 
 		DrawAllTexturesToDisplay();
 	}
@@ -56,15 +64,15 @@ public class RenderService : IRenderService
 	private void DrawAllTexturesToDisplay()
 	{
 		_spriteBatch.Begin(SpriteSortMode.Texture, BlendState.AlphaBlend,
-			SamplerState.PointClamp, DepthStencilState.Default,
+			SamplerState.LinearClamp, DepthStencilState.Default,
 			RasterizerState.CullNone);
 		Draw(_mainRenderTarget,
-			Vector2.Zero,
+			_renderTargetSize / 2f,
 			null,
 			Color.White,
 			0f,
-			Vector2.Zero,
-			1f, //TODO: Create calculation that will scale the game to any resolution
+			_renderTargetSize / 2f,
+			ScreenZoom, //TODO: Create calculation that will scale the game to any resolution
 			SpriteEffects.None,
 			0);
 		_spriteBatch.End();
@@ -96,9 +104,7 @@ public class RenderService : IRenderService
 	public void SetCameraPosition(Vector2 worldPosition)
 	{
 		Vector2 halfScreenSize = _renderTargetSize / 2f;
-		Vector2 minimumCameraPosition = halfScreenSize;
-		Vector2 maximumCameraPosition = GameRoot.ArenaSize - halfScreenSize;
-		Vector2 targetCameraPosition = Vector2.Clamp(worldPosition, minimumCameraPosition, maximumCameraPosition);
+		Vector2 targetCameraPosition = GameRoot.PlayArea.Clamp(worldPosition, halfScreenSize);
 
 		if (!_cameraHasBeenInitialized)
 		{
@@ -108,7 +114,40 @@ public class RenderService : IRenderService
 		}
 
 		_cameraPosition = Vector2.Lerp(_cameraPosition, targetCameraPosition, CameraFollowSmoothing);
-		_cameraPosition = Vector2.Clamp(_cameraPosition, minimumCameraPosition, maximumCameraPosition);
+		_cameraPosition = GameRoot.PlayArea.Clamp(_cameraPosition, halfScreenSize);
+	}
+
+	public void SnapCameraPosition(Vector2 worldPosition)
+	{
+		_cameraHasBeenInitialized = false;
+		SetCameraPosition(worldPosition);
+	}
+
+	public Rectangle VisibleWorldBounds => new Rectangle(
+		(_cameraPosition - (_renderTargetSize / 2f)).ToPoint(),
+		_renderTargetSize.ToPoint());
+
+	public void FillRectangle(Rectangle rectangle, Color color)
+	{
+		_spriteBatch.Draw(_pixel, rectangle, color);
+	}
+
+	public void OutlineRectangle(Rectangle rectangle, Color color, int thickness)
+	{
+		FillRectangle(new Rectangle(rectangle.Left, rectangle.Top, rectangle.Width, thickness), color);
+		FillRectangle(new Rectangle(rectangle.Left, rectangle.Bottom - thickness, rectangle.Width, thickness), color);
+		FillRectangle(new Rectangle(rectangle.Left, rectangle.Top, thickness, rectangle.Height), color);
+		FillRectangle(new Rectangle(rectangle.Right - thickness, rectangle.Top, thickness, rectangle.Height), color);
+	}
+
+	public void FillWorldRectangle(Rectangle worldRectangle, Color color)
+	{
+		FillRectangle(WorldToScreen(worldRectangle), color);
+	}
+
+	public void OutlineWorldRectangle(Rectangle worldRectangle, Color color, int thickness)
+	{
+		OutlineRectangle(WorldToScreen(worldRectangle), color, thickness);
 	}
 
 	public Vector2 ScreenToWorld(Vector2 screenPosition)
@@ -131,6 +170,11 @@ public class RenderService : IRenderService
 		rectangle.Width *= (_graphicsDevice.Viewport.Width / GameRoot.Graphics.PreferredBackBufferWidth);
 
 		return rectangle;
+	}
+
+	private Rectangle WorldToScreen(Rectangle worldRectangle)
+	{
+		return new Rectangle(WorldToScreen(worldRectangle.Location.ToVector2()).ToPoint(), worldRectangle.Size);
 	}
 
 	private Vector2 WorldToScreen(Vector2 worldPosition)

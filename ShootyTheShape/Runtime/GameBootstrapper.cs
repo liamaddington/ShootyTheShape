@@ -5,13 +5,25 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Media;
 using ShootyTheShape.Entities.Player;
 using ShootyTheShape.Entities.Projectiles.Enums;
+using ShootyTheShape.Items;
 using ShootyTheShape.Managers;
 using ShootyTheShape.Menus.MainMenu;
+using ShootyTheShape.OnBoard;
+using ShootyTheShape.OnBoard.Crew;
+using ShootyTheShape.OnBoard.Panels;
+using ShootyTheShape.Screens;
 using ShootyTheShape.Services.Audio;
 using ShootyTheShape.Services.Content;
 using ShootyTheShape.Services.Input;
 using ShootyTheShape.Services.Rendering;
 using ShootyTheShape.Services.Spawning;
+using ShootyTheShape.Ship;
+using ShootyTheShape.Ship.Stats;
+using ShootyTheShape.SpaceFlight;
+using ShootyTheShape.Ui;
+using ShootyTheShape.Universe;
+using ShootyTheShape.Universe.Sectors;
+using ShootyTheShape.Universe.Sectors.Templates;
 
 namespace ShootyTheShape.Runtime;
 
@@ -45,15 +57,16 @@ public sealed class GameBootstrapper
 			contentService,
 			audioService,
 			renderService,
-			inputService);
+			inputService,
+			_serviceProvider.GetRequiredService<IShipStats>());
 		EntityManager.Add(playerShip);
 		renderService.SetCameraPosition(playerShip.Position);
 
-		var levelManager = _serviceProvider.GetRequiredService<LevelManager>();
-		levelManager.LoadCurrentLevel();
-
 		Input = _serviceProvider.GetRequiredService<IInputService>();
 		ScreenStateManager = _serviceProvider.GetRequiredService<ScreenStateManager>();
+
+		//The screens must exist first, as they and their systems listen for iterations starting
+		_serviceProvider.GetRequiredService<IterationManager>().BeginNextIteration();
 	}
 
 	public void Dispose()
@@ -75,16 +88,75 @@ public sealed class GameBootstrapper
 			_game,
 			serviceProvider.GetRequiredService<IRenderService>()));
 		services.AddSingleton<ISpawnService, SpawnService>();
-		services.AddSingleton<LevelManager>();
 		services.AddSingleton<MainMenu>(serviceProvider => new MainMenu(
 			serviceProvider.GetRequiredService<IInputService>(),
 			serviceProvider.GetRequiredService<IContentService>(),
 			serviceProvider.GetRequiredService<IRenderService>(),
 			serviceProvider.GetRequiredService<GameSession>(),
 			_game.Exit));
+		services.AddSingleton<BoardingTransition>();
 		services.AddSingleton<ScreenStateManager>();
 
+		AddUniverse(services);
+		AddShip(services);
+		AddUi(services);
+		AddScreens(services);
+
 		return services.BuildServiceProvider();
+	}
+
+	private static void AddUniverse(IServiceCollection services)
+	{
+		services.AddSingleton(new Random());
+		services.AddSingleton(new RogueLikeSettings());
+		services.AddSingleton<IterationManager>();
+
+		//Add new kinds of sector here
+		services.AddSingleton<ISectorTemplate, DriftSectorTemplate>();
+		services.AddSingleton<ISectorTemplate, SkirmishSectorTemplate>();
+		services.AddSingleton<ISectorTemplate, BossLairSectorTemplate>();
+		services.AddSingleton<ISectorGenerator, SectorGenerator>();
+
+		services.AddSingleton<SectorDirector>();
+		services.AddSingleton<SectorRenderer>();
+		services.AddSingleton<LootDirector>();
+	}
+
+	private static void AddShip(IServiceCollection services)
+	{
+		services.AddSingleton<IItemCatalog>(new ItemCatalog());
+		services.AddSingleton<LootTable>();
+
+		services.AddSingleton<ShipInterior>();
+		services.AddSingleton<ShipLoadout>();
+		services.AddSingleton<ShipState>();
+		services.AddSingleton<CrewMember>();
+
+		//Add anything else which should affect the ship's stats here
+		services.AddSingleton<IStatModifierSource>(serviceProvider => serviceProvider.GetRequiredService<ShipLoadout>());
+		services.AddSingleton<IStatModifierSource>(serviceProvider => serviceProvider.GetRequiredService<CrewMember>());
+		services.AddSingleton<IShipStats, ShipStats>();
+	}
+
+	private static void AddUi(IServiceCollection services)
+	{
+		services.AddSingleton<UiCanvas>();
+		services.AddSingleton<NotificationFeed>();
+		services.AddSingleton<CollapseClockView>();
+		services.AddSingleton<FlightHud>();
+		services.AddSingleton<ShipInteriorView>();
+		services.AddSingleton<DecorationTool>();
+		services.AddSingleton<CargoPanel>();
+		services.AddSingleton<DecorationPanel>();
+		services.AddSingleton<VaultPanel>();
+	}
+
+	private static void AddScreens(IServiceCollection services)
+	{
+		services.AddSingleton<IGameScreen, MainMenuScreen>();
+		services.AddSingleton<IGameScreen, SpaceFlightScreen>();
+		services.AddSingleton<IGameScreen, OnBoardScreen>();
+		services.AddSingleton<IGameScreen, UniverseCollapseScreen>();
 	}
 
 	private IRenderService CreateRenderService()

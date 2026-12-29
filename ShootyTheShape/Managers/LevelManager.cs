@@ -1,3 +1,4 @@
+using System;
 using ShootyTheShape.Levels;
 using ShootyTheShape.Levels.NG.Aratif.WaveLevels;
 using ShootyTheShape.Runtime;
@@ -7,6 +8,7 @@ using ShootyTheShape.Services.Spawning;
 
 namespace ShootyTheShape.Managers;
 
+[Obsolete("The wave game mode has been replaced by the rogue-like mode. See IterationManager and SpaceFlightScreen.")]
 public class LevelManager
 {
 	private ISpawnService _spawnService { get; }
