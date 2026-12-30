@@ -22,23 +22,14 @@ internal class Dasher : Enemy
 		base.HitPoints = 2;
 
 		Behaviours.Add(
-			new FollowEntity(
-				entity: this,
-				movementType: new Dash(this),
-				new TargetEntity(
-					hostEntity: this,
-					targetEntity: PlayerShip.Instance,
-					targetRange: 400)
-			));
-
-		Behaviours.Add(
-			new AvoidEntities(
-				entity: this,
-				avoidanceSpeed: 20f,
+			new DashAttack(
+				enemy: this,
+				approach: new SmoothFlying(this, .8f),
 				targeting: new TargetEntity(
 					hostEntity: this,
 					targetEntity: PlayerShip.Instance,
-					targetRange: 180)));
+					targetRange: 450),
+				config: new DashAttackConfig { InitialCooldownFrames = rand.Next(90) }));
 
 		base.Name = EnemyName;
 

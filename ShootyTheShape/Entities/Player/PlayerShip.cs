@@ -12,13 +12,6 @@ namespace ShootyTheShape.Entities.Player;
 
 public class PlayerShip : Entity
 {
-	private const float MaximumForwardSpeed = 8f;
-	private const float MaximumReverseSpeed = 4f;
-	private const float ForwardAcceleration = 0.25f;
-	private const float ReverseAcceleration = 0.35f;
-	private const float SteeringSpeed = 0.045f;
-	private const float RollingResistance = 0.04f;
-
 	private static PlayerShip instance;
 	public static PlayerShip Instance
 	{
@@ -56,7 +49,11 @@ public class PlayerShip : Entity
 
 	private IInputService _inputService { get; }
 	private IShipStats _shipStats { get; }
-	private float _currentMovementSpeed { get; set; }
+	private ShipMovement _movement { get; }
+	private MotionTrail _trail { get; } = new MotionTrail();
+
+	/// <summary>How far the dash has recharged, where 1 is ready to use.</summary>
+	public float DashCharge => _movement.DashCharge;
 
 	public Quaternion AimQuaternion;
 
@@ -73,6 +70,7 @@ public class PlayerShip : Entity
 	{
 		_inputService = inputService;
 		_shipStats = shipStats;
+		_movement = new ShipMovement(this);
 
 		texture = contentService.GetPlayerShipTexture();
 		Position = GameRoot.ArenaSize / 2;
@@ -109,42 +107,17 @@ public class PlayerShip : Entity
 
 	private void MoveShip()
 	{
-		float steeringInput = _inputService.GetSteeringInput();
-		float throttleInput = _inputService.GetThrottleInput();
+		var controls = new ShipControls(
+			_inputService.GetThrottleInput(),
+			_inputService.GetSteeringInput(),
+			_inputService.Dash(),
+			_inputService.Drift());
 
-		Orientation = MathHelper.WrapAngle(Orientation + steeringInput * SteeringSpeed);
-		ApplyThrottle(throttleInput);
+		_movement.Update(controls, _shipStats.GetMultiplier(StatType.ShipSpeed));
+		_trail.Update(this, _movement.IsDashing || _movement.IsDrifting);
 
-		Velocity = Orientation.ToDirection() * _currentMovementSpeed;
 		Position += Velocity;
 		Position = GameRoot.ClampToArena(Position, Size / 2);
-	}
-
-	private void ApplyThrottle(float throttleInput)
-	{
-		if (throttleInput > 0)
-		{
-			_currentMovementSpeed += ForwardAcceleration * throttleInput;
-		}
-		else if (throttleInput < 0)
-		{
-			_currentMovementSpeed += ReverseAcceleration * throttleInput;
-		}
-		else
-		{
-			_currentMovementSpeed = MathHelper.Lerp(_currentMovementSpeed, 0, RollingResistance);
-		}
-
-		float speedMultiplier = _shipStats.GetMultiplier(StatType.ShipSpeed);
-		_currentMovementSpeed = MathHelper.Clamp(
-			_currentMovementSpeed,
-			-MaximumReverseSpeed * speedMultiplier,
-			MaximumForwardSpeed * speedMultiplier);
-
-		if (Math.Abs(_currentMovementSpeed) < 0.01f)
-		{
-			_currentMovementSpeed = 0;
-		}
 	}
 
 	private void ApplyWeaponCooldowns()
@@ -197,16 +170,22 @@ public class PlayerShip : Entity
 	{
 		if (!IsDead)
 		{
+			_trail.Draw(DrawAfterImage);
 			base.Draw();
 		}
+	}
+
+	private void DrawAfterImage(Vector2 position, float orientation, float opacity)
+	{
+		renderService.DrawWorld(texture, position, null, Color.CornflowerBlue * opacity, orientation, Size / 2f, scale, 0, 0);
 	}
 
 	public void Kill()
 	{
 		--CurrentGameStats.RemainingLives;
 		framesUntilRespawn = 60;
-		_currentMovementSpeed = 0;
-		Velocity = Vector2.Zero;
+		_movement.Reset();
+		_trail.Clear();
 	}
 
 	/// <summary>Returns the ship to how it was when it was created, at the given position.</summary>
@@ -214,8 +193,8 @@ public class PlayerShip : Entity
 	{
 		Position = position;
 		Orientation = 0;
-		Velocity = Vector2.Zero;
-		_currentMovementSpeed = 0;
+		_movement.Reset();
+		_trail.Clear();
 		framesUntilRespawn = 0;
 		invulnerabilityTimer = 0;
 		IsInvulnerable = false;

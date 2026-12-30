@@ -1,3 +1,4 @@
+using System;
 using ShootyTheShape.Entities.Player.Weapons.Enums;
 using ShootyTheShape.Entities.Projectiles;
 using ShootyTheShape.Services.Audio;
@@ -55,13 +56,15 @@ internal class BasicShot : Weapon
 		{
 			Vector2 forward = entityWithWeaponEquipped.Orientation.ToDirection();
 
+			//Includes the ship's own forward movement, otherwise flying fast would let it catch up with its bullets.
+			//Sideways and backwards movement is left out so that drifting doesn't bend or slow the shot
+			float shipForwardSpeed = Math.Max(Vector2.Dot(entityWithWeaponEquipped.Velocity, forward), 0);
+
 			var bullet = new Bullet(entityWithWeaponEquipped.Position + forward * MuzzleDistance, contentService, audioService, renderService)
 			{
 				Damage = CurrentDamage,
 				Orientation = entityWithWeaponEquipped.Orientation,
-
-				//Includes the ship's own movement, otherwise flying fast would let it catch up with its bullets
-				Velocity = forward * CurrentShotVelocity + entityWithWeaponEquipped.Velocity
+				Velocity = forward * (CurrentShotVelocity + shipForwardSpeed)
 			};
 
 			ActiveBullets.Add(bullet.Id, bullet);

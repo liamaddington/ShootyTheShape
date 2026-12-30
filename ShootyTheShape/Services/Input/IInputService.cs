@@ -40,5 +40,9 @@ public interface IInputService
 
 	bool Ultimate();
 
+	/// <summary>Whether the player asked to dash this frame, rather than holding the button.</summary>
 	bool Dash();
+
+	/// <summary>Whether the player is holding the button to drift.</summary>
+	bool Drift();
 }

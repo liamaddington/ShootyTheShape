@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework.Graphics;
+using ShootyTheShape.Entities.Player;
 using ShootyTheShape.Enums;
 using ShootyTheShape.GameModes;
 using ShootyTheShape.Services.Content;
@@ -16,6 +17,8 @@ internal sealed class FlightHud : IHud
 	private const int MapCellWidth = 48;
 	private const int MapCellHeight = 27;
 	private const int Margin = 40;
+	private const int DashBarWidth = 160;
+	private const int DashBarHeight = 12;
 
 	private readonly UiCanvas _canvas;
 	private readonly IterationManager _iterationManager;
@@ -56,8 +59,8 @@ internal sealed class FlightHud : IHud
 		DrawMap();
 
 		string controls = GameRoot.DebugModeStats
-			? "[Tab] Board ship   Debug: [F9] Skip to collapse   [F10] Spawn loot"
-			: "[Tab] Board ship";
+			? "[Shift] Dash   [Space] Drift   [Tab] Board ship   Debug: [F9] Skip to collapse   [F10] Spawn loot"
+			: "[Shift] Dash   [Space] Drift   [Tab] Board ship";
 		_canvas.Text(controls, new Vector2(Margin, UiCanvas.ScreenSize.Y - 60), Color.Gray, UiCanvas.SmallText);
 	}
 
@@ -98,6 +101,19 @@ internal sealed class FlightHud : IHud
 		_canvas.RightAlignedText(
 			$"Cargo: {_ship.Cargo.Items.Count} / {_ship.Cargo.Capacity}",
 			new Vector2(right, 64), _ship.Cargo.IsFull ? Color.Orange : Color.White, FontScale);
+		DrawDashCharge((int)right);
+	}
+
+	private void DrawDashCharge(int right)
+	{
+		float charge = PlayerShip.Instance.DashCharge;
+		var bar = new Rectangle(right - DashBarWidth, 108, DashBarWidth, DashBarHeight);
+
+		_canvas.RightAlignedText("Dash:", new Vector2(bar.Left - 12, 98), Color.White, FontScale);
+		_canvas.Fill(bar, Color.White * .15f);
+		_canvas.Fill(
+			new Rectangle(bar.X, bar.Y, (int)(bar.Width * charge), bar.Height),
+			charge >= 1 ? Color.CornflowerBlue : Color.Gray);
 	}
 
 	private void DrawMap()
