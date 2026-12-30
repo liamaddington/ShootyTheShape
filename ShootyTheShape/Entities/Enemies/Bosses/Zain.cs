@@ -20,8 +20,20 @@ internal class Zain : Enemy
 		IsBoss = true;
 		Radius = texture.Width / 2f;
 
-		Behaviours.Add(new FollowEntity(this, new SmoothFlying(this, .5f), new TargetEntity(this)));
-		Behaviours.Add(new AvoidEntities(this, new SmoothFlying(this, .5f), new TargetEntity(this)));
+		Behaviours.Add(
+			new DashAttack(
+				enemy: this,
+				approach: new DriftFlying(this, topSpeed: 2.5f),
+				targeting: new TargetEntity(this, targetRange: 900),
+				config: new DashAttackConfig
+				{
+					DashSpeed = 14,
+					WindUpFrames = 70,
+					DashFrames = 40,
+					DriftFrames = 60,
+					CooldownFrames = 150,
+					InitialCooldownFrames = 60
+				}));
 
 		EntityManager.Add(this);
 	}

@@ -1,4 +1,6 @@
 using ShootyTheShape.AI.Behaviours;
+using ShootyTheShape.AI.Movement.MovementsTypes;
+using ShootyTheShape.AI.Targeting.TargetingTypes;
 using ShootyTheShape.Entities.Enemies.Enums;
 using ShootyTheShape.Managers;
 using ShootyTheShape.Services.Audio;
@@ -18,9 +20,7 @@ internal class Seeker : Enemy
 		base.HitPoints = 1;
 		base.Radius = base.texture.Width / 2f;
 
-		var followPlayerBehaviour = new FollowEntity(entity: this, acceleration: .7f);
-
-		this.AddBehaviour(followPlayerBehaviour);
+		Behaviours.Add(new FollowEntity(this, new DriftFlying(this, topSpeed: 5), new TargetEntity(this)));
 
 		base.Name = EnemyName;
 
