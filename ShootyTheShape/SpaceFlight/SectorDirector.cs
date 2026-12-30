@@ -29,6 +29,9 @@ internal sealed class SectorDirector
 
 	public Sector CurrentSector { get; private set; }
 
+	//Bosses can chase the player out of the sector they belong to
+	private Sector _bossSector;
+
 	public SectorDirector(
 		IterationManager iterationManager,
 		ISpawnService spawnService,
@@ -86,29 +89,32 @@ internal sealed class SectorDirector
 		if (CurrentSector.IsBossAlive && EntityManager.BossCount == 0)
 		{
 			_spawnService.SpawnBossesUsingSpawnList();
+			_bossSector = CurrentSector;
 			_notifications.Post("Something huge lurks at the heart of this sector", Color.Red);
 		}
 	}
 
 	private void RecordKill(Enemy enemy)
 	{
-		if (CurrentSector == null || CurrentSector.IsCleared)
+		Sector sector = enemy.IsBoss ? _bossSector : CurrentSector;
+
+		if (sector == null || sector.IsCleared)
 		{
 			return;
 		}
 
 		if (enemy.IsBoss)
 		{
-			CurrentSector.IsBossAlive = false;
+			sector.IsBossAlive = false;
 		}
 		else
 		{
-			CurrentSector.RemainingEnemies = Math.Max(CurrentSector.RemainingEnemies - 1, 0);
+			sector.RemainingEnemies = Math.Max(sector.RemainingEnemies - 1, 0);
 		}
 
-		if (CurrentSector.IsCleared)
+		if (sector.IsCleared)
 		{
-			_notifications.Post($"{CurrentSector.Name} cleared", Color.LimeGreen);
+			_notifications.Post($"{sector.Name} cleared", Color.LimeGreen);
 		}
 	}
 
