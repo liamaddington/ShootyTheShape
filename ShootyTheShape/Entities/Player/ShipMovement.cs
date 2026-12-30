@@ -162,18 +162,9 @@ internal sealed class ShipMovement
 
 	private void ApplyThrottle(float throttle, float speedMultiplier)
 	{
-		if (throttle > 0)
-		{
-			_engineSpeed += ForwardAcceleration * throttle;
-		}
-		else if (throttle < 0)
-		{
-			_engineSpeed += ReverseAcceleration * throttle;
-		}
-		else
-		{
-			_engineSpeed = MathHelper.Lerp(_engineSpeed, 0, RollingResistance);
-		}
+		_engineSpeed = throttle == 0
+			? MathHelper.Lerp(_engineSpeed, 0, RollingResistance)
+			: _engineSpeed + GetAcceleration(throttle);
 
 		_engineSpeed = ClampEngineSpeed(_engineSpeed, speedMultiplier);
 
@@ -181,6 +172,11 @@ internal sealed class ShipMovement
 		{
 			_engineSpeed = 0;
 		}
+	}
+
+	private static float GetAcceleration(float throttle)
+	{
+		return throttle * (throttle > 0 ? ForwardAcceleration : ReverseAcceleration);
 	}
 
 	private static float ClampEngineSpeed(float speed, float speedMultiplier)
