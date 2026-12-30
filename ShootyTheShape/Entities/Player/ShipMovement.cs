@@ -4,8 +4,8 @@ namespace ShootyTheShape.Entities.Player;
 
 /// <summary>
 /// Turns the pilot's controls into the ship's heading and velocity.
-/// Normally the engines pull the ship the way it faces. Drifting cuts them, so it can turn freely while
-/// carrying on the way it was going, and dashing is a short burst of speed.
+/// Normally the engines pull the ship the way it faces. Drifting eases them off, so it can turn freely while
+/// mostly carrying on the way it was going, and dashing is a short burst of speed.
 /// </summary>
 internal sealed class ShipMovement
 {
@@ -19,6 +19,12 @@ internal sealed class ShipMovement
 	private const float DriftSteeringMultiplier = 1.6f;
 	private const float DriftResistance = 0.004f;
 
+	/// <summary>How much of the engines' normal acceleration is left while drifting.</summary>
+	private const float DriftThrottleMultiplier = 0.25f;
+
+	/// <summary>How quickly turning speeds up and slows down while drifting, where 1 is instantly.</summary>
+	private const float DriftTurnResponse = 0.2f;
+
 	/// <summary>How quickly the ship loses momentum its engines aren't producing.</summary>
 	private const float Grip = 0.1f;
 
@@ -29,6 +35,7 @@ internal sealed class ShipMovement
 
 	private readonly Entity _ship;
 
+	private float _turnSpeed;
 	private float _engineSpeed;
 	private Vector2 _slide;
 	private Vector2 _dashDirection;
@@ -66,7 +73,7 @@ internal sealed class ShipMovement
 		}
 		else if (IsDrifting)
 		{
-			Drift(speedMultiplier);
+			Drift(controls.Throttle, speedMultiplier);
 		}
 		else
 		{
@@ -78,6 +85,7 @@ internal sealed class ShipMovement
 	public void Reset()
 	{
 		_ship.Velocity = Vector2.Zero;
+		_turnSpeed = 0;
 		_engineSpeed = 0;
 		_slide = Vector2.Zero;
 		_dashFramesRemaining = 0;
@@ -87,8 +95,10 @@ internal sealed class ShipMovement
 
 	private void Steer(float steering)
 	{
-		float steeringSpeed = IsDrifting ? SteeringSpeed * DriftSteeringMultiplier : SteeringSpeed;
-		_ship.Orientation = MathHelper.WrapAngle(_ship.Orientation + steering * steeringSpeed);
+		_turnSpeed = IsDrifting
+			? MathHelper.Lerp(_turnSpeed, steering * SteeringSpeed * DriftSteeringMultiplier, DriftTurnResponse)
+			: steering * SteeringSpeed;
+		_ship.Orientation = MathHelper.WrapAngle(_ship.Orientation + _turnSpeed);
 	}
 
 	private void StartDash(float throttle)
@@ -106,18 +116,21 @@ internal sealed class ShipMovement
 		SplitMomentum(speedMultiplier);
 	}
 
-	private void Drift(float speedMultiplier)
+	private void Drift(float throttle, float speedMultiplier)
 	{
+		//Only top speed can be coasted at, otherwise a dash could be held on to by drifting
+		float topSpeed = MaximumForwardSpeed * speedMultiplier;
+		float previousSpeed = _ship.Velocity.Length();
+		float speedLimit = previousSpeed > topSpeed ? MathHelper.Lerp(previousSpeed, topSpeed, Grip) : topSpeed;
+
+		_ship.Velocity += _ship.Orientation.ToDirection() * GetAcceleration(throttle) * DriftThrottleMultiplier;
+		_ship.Velocity *= 1 - DriftResistance;
+
 		float speed = _ship.Velocity.Length();
 
-		if (speed > 0)
+		if (speed > speedLimit)
 		{
-			//Only top speed can be coasted at, otherwise a dash could be held on to by drifting
-			float topSpeed = MaximumForwardSpeed * speedMultiplier;
-			float newSpeed = speed > topSpeed
-				? MathHelper.Lerp(speed, topSpeed, Grip)
-				: speed * (1 - DriftResistance);
-			_ship.Velocity *= newSpeed / speed;
+			_ship.Velocity *= speedLimit / speed;
 		}
 
 		SplitMomentum(speedMultiplier);
