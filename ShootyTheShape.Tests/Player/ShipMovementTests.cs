@@ -12,7 +12,8 @@ public class ShipMovementTests
 
 	private static readonly ShipControls Forward = new ShipControls(1, 0, false, false);
 	private static readonly ShipControls Dash = new ShipControls(0, 0, true, false);
-	private static readonly ShipControls DriftAndTurn = new ShipControls(1, 1, false, true);
+	private static readonly ShipControls Drift = new ShipControls(0, 0, false, true);
+	private static readonly ShipControls DriftAndTurn = Drift with { Steering = 1 };
 
 	private readonly TestShip _ship = new TestShip { Orientation = 0 };
 	private readonly ShipMovement _movement;
@@ -31,6 +32,40 @@ public class ShipMovementTests
 		Assert.True(_ship.Orientation > 1.5f);
 		Assert.Equal(0, _ship.Velocity.Y, 3);
 		Assert.InRange(_ship.Velocity.X, TopSpeed * .85f, TopSpeed);
+	}
+
+	[Theory]
+	[InlineData(1)]
+	[InlineData(-1)]
+	public void ThrottleOnlyMildlyBendsADrift(float throttle)
+	{
+		Run(Forward, 60);
+		_ship.Orientation = MathHelper.PiOver2;
+		Run(Drift with { Throttle = throttle }, 30);
+
+		//Normal flight would be at or near full speed in the new direction by now
+		Assert.InRange(_ship.Velocity.Y * throttle, 1, 3);
+		Assert.True(_ship.Velocity.X > TopSpeed * .75f);
+		Assert.True(_ship.Velocity.Length() <= TopSpeed + .1f);
+	}
+
+	[Fact]
+	public void TurningBuildsUpAndCarriesOnWhileDrifting()
+	{
+		Run(DriftAndTurn, 1);
+		float firstTurn = _ship.Orientation;
+		Run(DriftAndTurn, 14);
+		float beforeLastTurn = _ship.Orientation;
+		Run(DriftAndTurn, 1);
+		float released = _ship.Orientation;
+		Assert.True(released - beforeLastTurn > firstTurn * 3);
+
+		Run(Drift, 40);
+		float settled = _ship.Orientation;
+		Assert.InRange(settled - released, .1f, .4f);
+
+		Run(Drift, 1);
+		Assert.Equal(settled, _ship.Orientation, 3);
 	}
 
 	[Fact]
@@ -77,7 +112,7 @@ public class ShipMovementTests
 	public void DashSpeedCannotBeKeptByDrifting()
 	{
 		Run(Dash, 1);
-		Run(new ShipControls(0, 0, false, true), 70);
+		Run(Drift with { Throttle = 1 }, 70);
 
 		Assert.InRange(_ship.Velocity.Length(), 1, TopSpeed + .1f);
 	}
