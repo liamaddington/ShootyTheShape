@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 
-namespace ShootyTheShape.Entities.Player;
+namespace ShootyTheShape.Entities;
 
 /// <summary>
-/// Remembers where the ship has just been, so that fading copies of it can be drawn behind it.
+/// Remembers where an entity has just been, so that fading copies of it can be drawn behind it.
 /// </summary>
-internal sealed class ShipTrail
+internal sealed class MotionTrail
 {
 	private const int LifetimeFrames = 18;
 	private const int FramesBetweenImages = 3;
@@ -15,7 +15,7 @@ internal sealed class ShipTrail
 	private readonly Queue<AfterImage> _images = new Queue<AfterImage>();
 	private int _frame;
 
-	public void Update(Entity ship, bool isLeavingTrail)
+	public void Update(Entity entity, bool isLeavingTrail)
 	{
 		++_frame;
 
@@ -26,7 +26,7 @@ internal sealed class ShipTrail
 
 		if (isLeavingTrail && _frame % FramesBetweenImages == 0)
 		{
-			_images.Enqueue(new AfterImage(ship.Position, ship.Orientation, _frame));
+			_images.Enqueue(new AfterImage(entity.Position, entity.Orientation, _frame));
 		}
 	}
 

@@ -50,7 +50,7 @@ public class PlayerShip : Entity
 	private IInputService _inputService { get; }
 	private IShipStats _shipStats { get; }
 	private ShipMovement _movement { get; }
-	private ShipTrail _trail { get; } = new ShipTrail();
+	private MotionTrail _trail { get; } = new MotionTrail();
 
 	/// <summary>How far the dash has recharged, where 1 is ready to use.</summary>
 	public float DashCharge => _movement.DashCharge;
