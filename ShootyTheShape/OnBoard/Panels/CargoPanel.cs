@@ -9,7 +9,7 @@ using ShootyTheShape.Ui;
 namespace ShootyTheShape.OnBoard.Panels;
 
 /// <summary>
-/// Moves items between the cargo hold and the ship's equipment slots.
+/// Moves items between the cargo hold and the ship's equipment slots, and uses repair kits.
 /// </summary>
 internal sealed class CargoPanel : ItemColumnsPanel
 {
@@ -17,17 +17,27 @@ internal sealed class CargoPanel : ItemColumnsPanel
 		: base(
 			canvas,
 			inputService,
-			"[Click] Equip / unequip",
-			ItemColumn.ForSlots(ship.Cargo, item => Equip(ship, item, notifications)),
+			"[Click] Equip, unequip or use",
+			ItemColumn.ForSlots(ship.Cargo, item => Use(ship, item, notifications)),
 			new ItemColumn(() => "Equipped", () => GetEquipmentRows(ship), row => ship.TryUnequip(ship.Loadout.Slots[row])))
 	{
 	}
 
-	private static void Equip(ShipState ship, ItemInstance item, NotificationFeed notifications)
+	private static void Use(ShipState ship, ItemInstance item, NotificationFeed notifications)
 	{
 		if (item.Definition.Category == ItemCategory.ShipPart)
 		{
 			notifications.Post("Ship parts are fitted at the Shipyard", Color.Orange);
+			return;
+		}
+
+		if (item.Definition.Category == ItemCategory.Repair)
+		{
+			if (!ship.TryRepair(item))
+			{
+				notifications.Post("The hull is not damaged", Color.Orange);
+			}
+
 			return;
 		}
 

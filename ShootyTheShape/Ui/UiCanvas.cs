@@ -56,6 +56,14 @@ internal sealed class UiCanvas
 		_renderService.OutlineRectangle(rectangle, color, thickness);
 	}
 
+	/// <summary>A bar filled from the left, with its label beside it. The fraction is between 0 and 1.</summary>
+	public void Bar(string label, Rectangle bounds, float fraction, Color color)
+	{
+		RightAlignedText(label, new Vector2(bounds.Left - 12, bounds.Center.Y - 16), Color.White);
+		Fill(bounds, Color.White * .15f);
+		Fill(new Rectangle(bounds.X, bounds.Y, (int)Math.Ceiling(bounds.Width * fraction), bounds.Height), color);
+	}
+
 	public void Shape(PlaceholderShape shape, Vector2 centre, float diameter, Color color, float rotation = 0)
 	{
 		Texture2D texture = _contentService.GetPlaceholderTexture(shape);

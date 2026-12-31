@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ShootyTheShape.Entities.Player;
 using ShootyTheShape.Enums;
 using ShootyTheShape.GameModes.WaveMode;
 using ShootyTheShape.Managers;
@@ -98,8 +99,10 @@ internal class WaveGameMode : GameModeBaseClass
 
 	public override void CheckAndHandleLoseCondition()
 	{
-		if (CurrentGameStats.RemainingLives < 0)
+		if (PlayerShip.Instance.IsLost)
 		{
+			PlayerShip.Instance.Defences.Restore();
+			PlayerShip.Instance.Reset(PlayerShip.Instance.Position);
 			ResetGameMode();
 			GameSession.Reset();
 			if (currentWave.IsBossWave)
@@ -169,6 +172,5 @@ internal class WaveGameMode : GameModeBaseClass
 		completedWaves.Clear();
 		CurrentGameStats.GameTimer.Reset();
 		CurrentGameStats.KillCounter = 0;
-		CurrentGameStats.RemainingLives = 3;
 	}
 }

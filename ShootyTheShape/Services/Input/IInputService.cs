@@ -29,6 +29,9 @@ public interface IInputService
 	/// <summary>Whether the player asked to go between the ship's interior and space this frame.</summary>
 	bool SwitchViewPressed();
 
+	/// <summary>Whether the player asked to use a repair kit this frame.</summary>
+	bool RepairPressed();
+
 	bool DebugSkipTimePressed();
 
 	bool DebugSpawnLootPressed();

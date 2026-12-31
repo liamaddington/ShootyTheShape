@@ -1,8 +1,9 @@
-using System;
+using System.Linq;
 using Microsoft.Xna.Framework.Graphics;
 using ShootyTheShape.Entities.Player;
 using ShootyTheShape.Enums;
 using ShootyTheShape.GameModes;
+using ShootyTheShape.Items.Enums;
 using ShootyTheShape.Services.Content;
 using ShootyTheShape.Ship;
 using ShootyTheShape.Ui;
@@ -17,14 +18,15 @@ internal sealed class FlightHud : IHud
 	private const int MapCellWidth = 48;
 	private const int MapCellHeight = 27;
 	private const int Margin = 40;
-	private const int DashBarWidth = 160;
-	private const int DashBarHeight = 12;
+
+	private static readonly Rectangle DashBar = new Rectangle(1580, 104, 300, 12);
 
 	private readonly UiCanvas _canvas;
 	private readonly IterationManager _iterationManager;
 	private readonly SectorDirector _sectorDirector;
 	private readonly ShipState _ship;
 	private readonly CollapseClockView _clockView;
+	private readonly ShipDefencesView _defencesView;
 
 	public SpriteFont Font { get; set; }
 	public float FontScale { get; set; } = UiCanvas.NormalText;
@@ -36,6 +38,7 @@ internal sealed class FlightHud : IHud
 		SectorDirector sectorDirector,
 		ShipState ship,
 		CollapseClockView clockView,
+		ShipDefencesView defencesView,
 		IContentService contentService)
 	{
 		_canvas = canvas;
@@ -43,6 +46,7 @@ internal sealed class FlightHud : IHud
 		_sectorDirector = sectorDirector;
 		_ship = ship;
 		_clockView = clockView;
+		_defencesView = defencesView;
 		Font = contentService.GetFont(FontStyles.Default);
 	}
 
@@ -95,25 +99,20 @@ internal sealed class FlightHud : IHud
 	private void DrawShipDetails()
 	{
 		float right = UiCanvas.ScreenSize.X - Margin;
-		int remainingLives = Math.Max(CurrentGameStats.RemainingLives, 0);
+		float dashCharge = PlayerShip.Instance.DashCharge;
 
-		_canvas.RightAlignedText($"Lives: {remainingLives}", new Vector2(right, 30), Color.White, FontScale);
+		_defencesView.Draw();
+		_canvas.Bar("Dash", DashBar, dashCharge, dashCharge >= 1 ? Color.CornflowerBlue : Color.Gray);
 		_canvas.RightAlignedText(
 			$"Cargo: {_ship.Cargo.Items.Count} / {_ship.Cargo.Capacity}",
-			new Vector2(right, 64), _ship.Cargo.IsFull ? Color.Orange : Color.White, FontScale);
-		DrawDashCharge((int)right);
-	}
+			new Vector2(right, 130), _ship.Cargo.IsFull ? Color.Orange : Color.White, FontScale);
 
-	private void DrawDashCharge(int right)
-	{
-		float charge = PlayerShip.Instance.DashCharge;
-		var bar = new Rectangle(right - DashBarWidth, 108, DashBarWidth, DashBarHeight);
+		int repairKits = _ship.Cargo.Items.Count(item => item.Definition.Category == ItemCategory.Repair);
 
-		_canvas.RightAlignedText("Dash:", new Vector2(bar.Left - 12, 98), Color.White, FontScale);
-		_canvas.Fill(bar, Color.White * .15f);
-		_canvas.Fill(
-			new Rectangle(bar.X, bar.Y, (int)(bar.Width * charge), bar.Height),
-			charge >= 1 ? Color.CornflowerBlue : Color.Gray);
+		if (repairKits > 0)
+		{
+			_canvas.RightAlignedText($"[R] Repair kits: {repairKits}", new Vector2(right, 164), Color.LightGreen, FontScale);
+		}
 	}
 
 	private void DrawMap()

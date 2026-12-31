@@ -12,7 +12,5 @@ public static class CurrentGameStats
 
 	public static TimeSpan BestTime = new TimeSpan(0, 0, 0);
 
-	public static int RemainingLives = 3;
-
 	public static bool BossWave = false;
 }

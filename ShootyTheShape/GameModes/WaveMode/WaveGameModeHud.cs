@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework.Graphics;
+using ShootyTheShape.Entities.Player;
 using ShootyTheShape.Enums;
 using ShootyTheShape.Managers;
 using ShootyTheShape.Services.Content;
@@ -12,12 +13,12 @@ internal class WaveGameModeHud : IHud
 {
 	private string _killCountLabel { get; } = "Kills";
 	private string _waveCountLabel { get; } = "Wave";
-	private string _remainingLivesLabel { get; } = "Lives Remaining";
+	private string _healthLabel { get; } = "Hull";
 	private string _timerLabel { get; } = "Time";
 
 	private Vector2 _killCountPosition { get; } = new Vector2(GameRoot.Graphics.PreferredBackBufferWidth / 2, 30);
 	private Vector2 _waveCountPosition { get; } = new Vector2(GameRoot.Graphics.PreferredBackBufferWidth / 2, GameRoot.Graphics.PreferredBackBufferHeight - 50);
-	private Vector2 _remainingLivesPosition { get; } = new Vector2(GameRoot.Graphics.PreferredBackBufferWidth - 280, 30);
+	private Vector2 _healthPosition { get; } = new Vector2(GameRoot.Graphics.PreferredBackBufferWidth - 280, 30);
 	private Vector2 _timerPosition { get; } = new Vector2(50, 30);
 
 	/*Debug Values - These will only show if the Debug setting is set to true*/
@@ -69,8 +70,8 @@ internal class WaveGameModeHud : IHud
 		_renderService.DrawString(Font, $"{_waveCountLabel}: {WaveHudStats.CurrentWave} / {WaveHudStats.WaveCount}",
 			_waveCountPosition, Color.White, 0, Vector2.Zero, FontScale, SpriteEffects.None, 0);
 
-		_renderService.DrawString(Font, $"{_remainingLivesLabel}: {CurrentGameStats.RemainingLives}",
-			_remainingLivesPosition, Color.White, 0, Vector2.Zero, FontScale, SpriteEffects.None, 0);
+		_renderService.DrawString(Font, $"{_healthLabel}: {PlayerShip.Instance.Defences.Health}",
+			_healthPosition, Color.White, 0, Vector2.Zero, FontScale, SpriteEffects.None, 0);
 
 		_renderService.DrawString(Font,
 			$"{_timerLabel}: {CurrentGameStats.GameTimer.Elapsed.Minutes}m:{CurrentGameStats.GameTimer.Elapsed.Seconds}s",

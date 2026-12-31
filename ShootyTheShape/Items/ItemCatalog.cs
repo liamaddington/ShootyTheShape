@@ -35,7 +35,7 @@ public sealed class ItemCatalog : IItemCatalog
 
 	private static IEnumerable<ItemDefinition> CreateDefaultDefinitions()
 	{
-		return CreateEquipment().Concat(CreateShipParts()).Concat(CreateDecorations());
+		return CreateEquipment().Concat(CreateShipParts()).Concat(CreateRepairKits()).Concat(CreateDecorations());
 	}
 
 	private static IEnumerable<ItemDefinition> CreateShipParts()
@@ -56,12 +56,14 @@ public sealed class ItemCatalog : IItemCatalog
 			Part = new ShipPart(
 				HullSegment.Cockpit,
 				new Color(214, 186, 110),
-				"#.......",
-				"##=.....",
-				"##oo####",
-				"##oo####",
-				"##=.....",
-				"#.......")
+				"..##..",
+				"..##..",
+				"..##..",
+				"..##..",
+				"..oo..",
+				".=oo=.",
+				".####.",
+				"######")
 		};
 
 		yield return new ItemDefinition
@@ -81,12 +83,11 @@ public sealed class ItemCatalog : IItemCatalog
 			Part = new ShipPart(
 				HullSegment.Cockpit,
 				new Color(150, 120, 90),
-				"##===",
-				"###..",
-				"#ooo.",
-				"#ooo.",
-				"###..",
-				"##===")
+				"=....=",
+				"=.oo.=",
+				"=#oo#=",
+				"##oo##",
+				"######")
 		};
 
 		yield return new ItemDefinition
@@ -105,12 +106,12 @@ public sealed class ItemCatalog : IItemCatalog
 			Part = new ShipPart(
 				HullSegment.Cockpit,
 				new Color(120, 90, 170),
-				"###...",
-				"#ooo#.",
+				"..##..",
+				".#oo#.",
+				".oooo.",
 				"#oooo#",
 				"#oooo#",
-				"#ooo#.",
-				"###...")
+				"######")
 		};
 
 		yield return new ItemDefinition
@@ -130,14 +131,16 @@ public sealed class ItemCatalog : IItemCatalog
 			Part = new ShipPart(
 				HullSegment.Wing,
 				new Color(110, 170, 130),
-				"##........",
-				"###.......",
-				".##=......",
-				".###......",
-				"..###.....",
-				"..####=...",
-				"..######..",
-				"..######..")
+				"........",
+				"........",
+				"......##",
+				".....=##",
+				".....###",
+				"....####",
+				"..=#####",
+				".#######",
+				"####....",
+				"##......")
 		};
 
 		yield return new ItemDefinition
@@ -157,12 +160,14 @@ public sealed class ItemCatalog : IItemCatalog
 			Part = new ShipPart(
 				HullSegment.Wing,
 				new Color(170, 90, 80),
-				"..#####=",
-				"..####..",
-				"..####..",
-				"..#####=",
-				".######.",
-				".######.")
+				"=..=..",
+				"#..###",
+				"######",
+				"######",
+				"######",
+				"######",
+				"....##",
+				"......")
 		};
 
 		yield return new ItemDefinition
@@ -181,14 +186,16 @@ public sealed class ItemCatalog : IItemCatalog
 			Part = new ShipPart(
 				HullSegment.Wing,
 				new Color(70, 78, 100),
-				"........=#",
-				".......=##",
-				"......###.",
-				".....###..",
-				"....####..",
-				"...####...",
-				"..######..",
-				"..######..")
+				"##......",
+				"=##.....",
+				".=###.##",
+				"..######",
+				"...#####",
+				"....####",
+				".....###",
+				"......##",
+				"........",
+				"........")
 		};
 
 		yield return new ItemDefinition
@@ -207,12 +214,11 @@ public sealed class ItemCatalog : IItemCatalog
 			Part = new ShipPart(
 				HullSegment.EngineBay,
 				new Color(200, 140, 80),
-				"*=###",
-				"*=###",
-				"...##",
-				"...##",
-				"*=###",
-				"*=###")
+				"######",
+				"######",
+				"##..##",
+				"==..==",
+				"**..**")
 		};
 
 		yield return new ItemDefinition
@@ -232,12 +238,12 @@ public sealed class ItemCatalog : IItemCatalog
 			Part = new ShipPart(
 				HullSegment.EngineBay,
 				new Color(140, 130, 60),
-				".=####",
-				"**####",
-				"**#=##",
-				"**#=##",
-				"**####",
-				".=####")
+				"######",
+				"######",
+				"##==##",
+				"######",
+				"=****=",
+				".****.")
 		};
 
 		yield return new ItemDefinition
@@ -257,12 +263,11 @@ public sealed class ItemCatalog : IItemCatalog
 			Part = new ShipPart(
 				HullSegment.EngineBay,
 				new Color(80, 150, 170),
-				"**=##",
-				".####",
-				"*=###",
-				"*=###",
-				".####",
-				"**=##")
+				"######",
+				"######",
+				"=####=",
+				"*#==#*",
+				"*.**.*")
 		};
 	}
 
@@ -327,6 +332,48 @@ public sealed class ItemCatalog : IItemCatalog
 			Slot = EquipmentSlotType.Reactor,
 			CanPersist = false,
 			Modifiers = new[] { new StatModifier(StatType.WeaponDamage, 1f) }
+		};
+	}
+
+	private static IEnumerable<ItemDefinition> CreateRepairKits()
+	{
+		yield return new ItemDefinition
+		{
+			Id = "patch-kit",
+			Name = "Patch Kit",
+			Description = "Holes are only a problem while you can see through them.",
+			Category = ItemCategory.Repair,
+			Rarity = ItemRarity.Common,
+			RepairAmount = 25,
+			DropWeight = 3,
+			Shape = PlaceholderShape.Cross,
+			Tint = Color.LightGreen
+		};
+
+		yield return new ItemDefinition
+		{
+			Id = "hull-welder",
+			Name = "Hull Welder",
+			Description = "Turns two broken things into one working thing.",
+			Category = ItemCategory.Repair,
+			Rarity = ItemRarity.Uncommon,
+			RepairAmount = 50,
+			DropWeight = 2,
+			Shape = PlaceholderShape.Cross,
+			Tint = Color.MediumSeaGreen
+		};
+
+		yield return new ItemDefinition
+		{
+			Id = "nanite-swarm",
+			Name = "Nanite Swarm",
+			Description = "Rebuilds the entire hull, then politely switches off.",
+			Category = ItemCategory.Repair,
+			Rarity = ItemRarity.Rare,
+			RepairAmount = 100,
+			DropWeight = 1,
+			Shape = PlaceholderShape.Cross,
+			Tint = Color.SpringGreen
 		};
 	}
 

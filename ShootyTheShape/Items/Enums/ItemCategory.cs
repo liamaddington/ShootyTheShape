@@ -4,5 +4,6 @@ public enum ItemCategory
 {
 	Equipment,
 	Decoration,
-	ShipPart
+	ShipPart,
+	Repair
 }

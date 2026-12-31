@@ -9,9 +9,9 @@ namespace ShootyTheShape.OnBoard.Crew;
 /// </summary>
 public sealed class CrewMember : IStatModifierSource
 {
-	public const float Radius = 24;
+	public const float Radius = 12;
 
-	private const float WalkingSpeed = 6;
+	private const float WalkingSpeed = 4;
 
 	private readonly ShipInterior _interior;
 
@@ -36,6 +36,12 @@ public sealed class CrewMember : IStatModifierSource
 
 	public void Walk(Vector2 direction)
 	{
+		//The part of the ship they were in may have been swapped for one with a different shape
+		if (!_interior.CanStandAt(Position, Radius))
+		{
+			ReturnToEntry();
+		}
+
 		if (direction == Vector2.Zero)
 		{
 			return;

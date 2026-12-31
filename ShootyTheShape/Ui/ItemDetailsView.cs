@@ -1,5 +1,6 @@
 using System.Linq;
 using ShootyTheShape.Items;
+using ShootyTheShape.Items.Enums;
 
 namespace ShootyTheShape.Ui;
 
@@ -19,6 +20,11 @@ internal sealed class ItemDetailsView
 	{
 		ItemDefinition definition = item.Definition;
 		string effects = string.Join(", ", definition.Modifiers.Select(modifier => modifier.Describe()));
+		if (definition.Category == ItemCategory.Repair)
+		{
+			effects = $"Restores {definition.RepairAmount} hull, then is used up";
+		}
+
 		string details = definition.CanPersist ? $"{definition.Rarity}  {effects}" : $"{definition.Rarity}  {effects}  Cannot be stored in the vault";
 
 		_canvas.Text(definition.Description, position, Color.White);

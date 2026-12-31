@@ -5,16 +5,16 @@ using System.Linq;
 namespace ShootyTheShape.Ship.Hull;
 
 /// <summary>
-/// The shape of something which attaches to the ship's core, drawn as rows of bricks with the front facing right.
+/// The shape of something which attaches to the ship's core, drawn as rows of bricks with the front facing up.
 /// # is plating, = is trim, o is glass, * is glowing and . is empty.
-/// Wings are drawn as the port wing, with the bottom row touching the core, and get flipped for the other side.
+/// Wings are drawn as the port wing, with the right column touching the core, and get flipped for the other side.
 /// </summary>
 public sealed class ShipPart
 {
 	/// <summary>How far, in bricks, a part can reach out from the core.</summary>
 	public const int MaximumReach = 8;
 
-	private const int MaximumWingWidth = ShipHull.CoreSize + MaximumReach * 2;
+	private const int MaximumWingLength = ShipHull.CoreSize + MaximumReach * 2;
 
 	private static readonly Color TrimColor = new Color(74, 144, 200);
 	private static readonly Color GlassColor = new Color(150, 225, 245);
@@ -37,8 +37,8 @@ public sealed class ShipPart
 		}
 
 		Point limit = segment == HullSegment.Wing
-			? new Point(MaximumWingWidth, MaximumReach)
-			: new Point(MaximumReach, ShipHull.CoreSize);
+			? new Point(MaximumReach, MaximumWingLength)
+			: new Point(ShipHull.CoreSize, MaximumReach);
 
 		if (Size.X > limit.X || Size.Y > limit.Y)
 		{

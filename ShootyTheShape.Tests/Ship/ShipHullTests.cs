@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using ShootyTheShape.Items;
 using ShootyTheShape.Items.Enums;
 using ShootyTheShape.OnBoard;
+using ShootyTheShape.OnBoard.Crew;
 using ShootyTheShape.Ship;
 using ShootyTheShape.Ship.Hull;
 using ShootyTheShape.Ship.Stats;
@@ -17,6 +18,7 @@ public class ShipHullTests
 {
 	private readonly ItemCatalog _catalog = new();
 	private readonly ShipHull _hull = new();
+	private readonly ShipInterior _interior;
 	private readonly ShipState _ship;
 
 	private HullSlot Cockpit => GetSlot(HullSide.Front);
@@ -25,7 +27,8 @@ public class ShipHullTests
 
 	public ShipHullTests()
 	{
-		_ship = new ShipState(new RogueLikeSettings(), new ShipLoadout(), _hull, new ShipInterior());
+		_interior = new ShipInterior(_hull);
+		_ship = new ShipState(new RogueLikeSettings(), new ShipLoadout(), _hull, _interior);
 	}
 
 	[Fact]
@@ -35,6 +38,7 @@ public class ShipHullTests
 		Assert.All(_hull.Slots, slot => Assert.True(slot.IsStandard));
 		Assert.Empty(_hull.Modifiers);
 		AssertIsOnePiece();
+		AssertCrewCanWalkEverywhere();
 	}
 
 	[Fact]
@@ -46,7 +50,8 @@ public class ShipHullTests
 			{
 				Assert.True(_ship.TryFitPart(AddToShip(definition.Id), slot));
 				AssertIsOnePiece();
-				_hull.Reset();
+				AssertCrewCanWalkEverywhere();
+				_ship.ResetForNewIteration();
 			}
 		}
 	}
@@ -58,6 +63,27 @@ public class ShipHullTests
 		{
 			Assert.Contains(_catalog.Definitions, definition => definition.Part?.Segment == segment);
 		}
+	}
+
+	[Fact]
+	public void ShipFacesUpInsideAndRightInItsTexture()
+	{
+		Assert.All(GetCells(Cockpit), cell => Assert.True(cell.Y < 0));
+		Assert.All(GetCells(PortWing), cell => Assert.True(cell.X < 0));
+
+		Color[] pixels = HullPainter.Paint(Cockpit.Bricks);
+		IEnumerable<int> paintedColumns = Enumerable.Range(0, pixels.Length)
+			.Where(i => pixels[i].A > 0)
+			.Select(i => i % HullPainter.TextureSize);
+
+		Assert.All(paintedColumns, x => Assert.True(x > HullPainter.TextureSize / 2));
+
+		Color[] portPixels = HullPainter.Paint(PortWing.Bricks);
+		IEnumerable<int> paintedRows = Enumerable.Range(0, portPixels.Length)
+			.Where(i => portPixels[i].A > 0)
+			.Select(i => i / HullPainter.TextureSize);
+
+		Assert.All(paintedRows, y => Assert.True(y < HullPainter.TextureSize / 2));
 	}
 
 	[Fact]
@@ -78,7 +104,7 @@ public class ShipHullTests
 		_ship.TryFitPart(AddToShip("razor-wing"), PortWing);
 		_ship.TryFitPart(AddToShip("razor-wing"), StarboardWing);
 
-		IEnumerable<Point> mirroredPort = GetCells(PortWing).Select(cell => new Point(cell.X, ShipHull.CoreSize - 1 - cell.Y));
+		IEnumerable<Point> mirroredPort = GetCells(PortWing).Select(cell => new Point(ShipHull.CoreSize - 1 - cell.X, cell.Y));
 
 		Assert.Equal(mirroredPort.ToHashSet(), GetCells(StarboardWing).ToHashSet());
 	}
@@ -141,11 +167,100 @@ public class ShipHullTests
 	}
 
 	[Fact]
+	public void InteriorMatchesTheShipAsItIsBuilt()
+	{
+		_ship.TryFitPart(AddToShip("razor-wing"), PortWing);
+
+		Assert.Equal(_hull.Bricks, _interior.Tiles);
+		Assert.All(GetCells(PortWing), cell => Assert.True(_interior.IsFloorTile(cell)));
+		Assert.False(_interior.IsFloorTile(new Point(-7, 6)));
+	}
+
+	[Fact]
+	public void ChangingThePieceReturnsOnlyItsDecorationsToStorage()
+	{
+		ItemInstance inPortWing = PlaceDecoration(new Point(-2, 3));
+		ItemInstance inStarboardWing = PlaceDecoration(new Point(7, 3));
+		ItemInstance inCore = PlaceDecoration(new Point(1, 3));
+
+		_ship.TryFitPart(AddToShip("gun-wing"), PortWing);
+
+		Assert.Same(inPortWing, Assert.Single(_ship.Decorations.Items));
+		Assert.Equal(new[] { inStarboardWing, inCore }.ToHashSet(), _ship.Decor.Placements.Values.ToHashSet());
+
+		inPortWing = PlaceDecoration(new Point(-2, 3));
+		_ship.TryRemovePart(PortWing);
+
+		Assert.Contains(inPortWing, _ship.Decorations.Items);
+	}
+
+	[Fact]
+	public void SwappingForAPartOfTheSameShapeKeepsItsDecorations()
+	{
+		_ship.TryFitPart(AddToShip("gun-wing"), PortWing);
+		ItemInstance decoration = PlaceDecoration(new Point(-2, 3));
+
+		_ship.TryFitPart(AddToShip("gun-wing"), PortWing);
+
+		Assert.Same(decoration, _ship.Decor.Placements[new Point(-2, 3)]);
+	}
+
+	[Fact]
+	public void DecorationsInPartsLostToTheCollapseAreStored()
+	{
+		_ship.TryFitPart(AddToShip("gun-wing"), PortWing);
+		ItemInstance inWing = PlaceDecoration(new Point(-2, 3));
+		ItemInstance inCore = PlaceDecoration(new Point(1, 3));
+
+		_ship.ResetForNewIteration();
+
+		Assert.Same(inWing, Assert.Single(_ship.Decorations.Items));
+		Assert.Same(inCore, Assert.Single(_ship.Decor.Placements.Values));
+	}
+
+	[Fact]
 	public void PartsMustFitInTheirSpace()
 	{
-		Assert.Throws<ArgumentException>(() => new ShipPart(HullSegment.Cockpit, Color.White, "#########"));
-		Assert.Throws<ArgumentException>(() => new ShipPart(HullSegment.EngineBay, Color.White, "#", "#", "#", "#", "#", "#", "#"));
+		Assert.Throws<ArgumentException>(() => new ShipPart(HullSegment.Cockpit, Color.White, "#######"));
+		Assert.Throws<ArgumentException>(() => new ShipPart(HullSegment.EngineBay, Color.White, "#", "#", "#", "#", "#", "#", "#", "#", "#"));
 		Assert.Throws<ArgumentException>(() => new ShipPart(HullSegment.Wing, Color.White, "##", "#"));
+	}
+
+	//Explores in steps the size the crew really walk in, so gaps too tight for them are found
+	private void AssertCrewCanWalkEverywhere()
+	{
+		const int step = 4;
+		var visited = new HashSet<Point>();
+		var toVisit = new Queue<Point>();
+		toVisit.Enqueue(_interior.EntryPosition.ToPoint());
+
+		while (toVisit.Count > 0)
+		{
+			Point position = toVisit.Dequeue();
+
+			if (visited.Contains(position) || !_interior.CanStandAt(position.ToVector2(), CrewMember.Radius))
+			{
+				continue;
+			}
+
+			visited.Add(position);
+			toVisit.Enqueue(position + new Point(step, 0));
+			toVisit.Enqueue(position - new Point(step, 0));
+			toVisit.Enqueue(position + new Point(0, step));
+			toVisit.Enqueue(position - new Point(0, step));
+		}
+
+		HashSet<Point> reached = visited.Select(position => _interior.GetTileAt(position.ToVector2())).ToHashSet();
+		Assert.Equal(_interior.Tiles.Select(tile => tile.Cell).Where(_interior.IsFloorTile).ToHashSet(), reached);
+		Assert.All(_interior.Stations, station =>
+			Assert.Contains(visited, position => _interior.GetStationInReach(position.ToVector2()) == station));
+	}
+
+	private ItemInstance PlaceDecoration(Point tile)
+	{
+		ItemInstance item = _ship.Decorations.Items.FirstOrDefault() ?? AddToShip("lava-lamp");
+		Assert.True(_ship.TryPlaceDecoration(item, tile));
+		return item;
 	}
 
 	//Every brick can be reached from the core, and no two are in the same place
@@ -177,7 +292,7 @@ public class ShipHullTests
 
 	private static IEnumerable<Point> GetCells(HullSlot slot)
 	{
-		return slot.Attach(slot.Part).Select(brick => brick.Cell);
+		return slot.Bricks.Select(brick => brick.Cell);
 	}
 
 	private HullSlot GetSlot(HullSide side)

@@ -4,6 +4,7 @@ namespace ShootyTheShape.Ship.Hull;
 
 /// <summary>
 /// Paints the ship's bricks into the pixels of a square texture, with the middle of the core at its centre.
+/// Textures face right, as that is the direction of an entity which has not been rotated.
 /// </summary>
 internal static class HullPainter
 {
@@ -18,8 +19,8 @@ internal static class HullPainter
 
 		foreach (HullBrick brick in bricks)
 		{
-			int left = (brick.Cell.X + ShipPart.MaximumReach) * BrickSize;
-			int top = (brick.Cell.Y + ShipPart.MaximumReach) * BrickSize;
+			int left = (ShipHull.CoreSize - 1 - brick.Cell.Y + ShipPart.MaximumReach) * BrickSize;
+			int top = (brick.Cell.X + ShipPart.MaximumReach) * BrickSize;
 
 			for (int i = 0; i < BrickSize * BrickSize; i++)
 			{

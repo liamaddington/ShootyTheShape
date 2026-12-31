@@ -29,6 +29,7 @@ internal sealed class OnBoardScreen : IGameScreen
 	private readonly VaultPanel _vaultPanel;
 	private readonly ShipyardPanel _shipyardPanel;
 	private readonly CollapseClockView _clockView;
+	private readonly ShipDefencesView _defencesView;
 	private readonly NotificationFeed _notifications;
 	private readonly IInputService _inputService;
 	private readonly UiCanvas _canvas;
@@ -51,6 +52,7 @@ internal sealed class OnBoardScreen : IGameScreen
 		VaultPanel vaultPanel,
 		ShipyardPanel shipyardPanel,
 		CollapseClockView clockView,
+		ShipDefencesView defencesView,
 		NotificationFeed notifications,
 		IInputService inputService,
 		UiCanvas canvas)
@@ -68,6 +70,7 @@ internal sealed class OnBoardScreen : IGameScreen
 		_vaultPanel = vaultPanel;
 		_shipyardPanel = shipyardPanel;
 		_clockView = clockView;
+		_defencesView = defencesView;
 		_notifications = notifications;
 		_inputService = inputService;
 		_canvas = canvas;
@@ -125,6 +128,8 @@ internal sealed class OnBoardScreen : IGameScreen
 			openPanel.Draw();
 			_notifications.DrawAboveWindow();
 		}
+
+		_defencesView.Draw();
 	}
 
 	private void UpdateOpenPanel()

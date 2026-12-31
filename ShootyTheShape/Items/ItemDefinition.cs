@@ -26,6 +26,12 @@ public sealed class ItemDefinition
 
 	public IReadOnlyList<StatModifier> Modifiers { get; init; } = Array.Empty<StatModifier>();
 
+	/// <summary>The hull health restored by using this up. Only used by <see cref="ItemCategory.Repair"/>.</summary>
+	public float RepairAmount { get; init; }
+
+	/// <summary>How many times more likely this is to drop than other items of the same rarity.</summary>
+	public int DropWeight { get; init; } = 1;
+
 	/// <summary>Whether the item can be placed in the vault and so survive the universe collapsing.</summary>
 	public bool CanPersist { get; init; } = true;
 

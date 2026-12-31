@@ -12,33 +12,33 @@ internal static class StandardParts
 	private static readonly ShipPart Cockpit = new ShipPart(
 		HullSegment.Cockpit,
 		Plating,
-		"##.....",
-		"###=...",
-		"##ooo##",
-		"##ooo##",
-		"###=...",
-		"##.....");
+		"..##..",
+		"..##..",
+		"..oo..",
+		".=oo=.",
+		".#oo#.",
+		"######",
+		"######");
 
 	private static readonly ShipPart Wing = new ShipPart(
 		HullSegment.Wing,
 		Plating,
-		"##=.....",
-		"###.....",
-		".###=...",
-		".####...",
-		"..####=.",
-		"..#####.",
-		".######.");
+		".......",
+		"....=##",
+		"....###",
+		"..=####",
+		"..#####",
+		"=######",
+		"####..#",
+		"##.....");
 
 	private static readonly ShipPart EngineBay = new ShipPart(
 		HullSegment.EngineBay,
 		Plating,
-		".###",
-		"*=##",
-		"*###",
-		"*###",
-		"*=##",
-		".###");
+		"######",
+		"######",
+		"#=##=#",
+		".****.");
 
 	public static ShipPart Get(HullSegment segment)
 	{

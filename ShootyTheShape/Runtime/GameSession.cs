@@ -14,7 +14,6 @@ public sealed class GameSession
 		EntityManager.RemoveAllEnemies();
 		EntityManager.RemoveAllBosses();
 		CurrentGameStats.KillCounter = 0;
-		CurrentGameStats.RemainingLives = 3;
 		CurrentGameStats.BossWave = false;
 		CurrentGameStats.GameTimer.Restart();
 	}

@@ -1,11 +1,13 @@
 using System;
 using ShootyTheShape.Entities.Player;
 using ShootyTheShape.Enums;
+using ShootyTheShape.Items;
 using ShootyTheShape.Managers;
 using ShootyTheShape.PlayAreas;
 using ShootyTheShape.Runtime;
 using ShootyTheShape.Services.Input;
 using ShootyTheShape.Services.Rendering;
+using ShootyTheShape.Ship;
 using ShootyTheShape.SpaceFlight;
 using ShootyTheShape.Ui;
 using ShootyTheShape.Universe;
@@ -19,7 +21,6 @@ namespace ShootyTheShape.Screens;
 internal sealed class SpaceFlightScreen : IGameScreen
 {
 	private const float DespawnRange = 4000;
-	private const int StartingLives = 3;
 
 	private readonly RogueLikeSettings _settings;
 	private readonly GameSession _gameSession;
@@ -27,6 +28,7 @@ internal sealed class SpaceFlightScreen : IGameScreen
 	private readonly SectorDirector _sectorDirector;
 	private readonly SectorRenderer _sectorRenderer;
 	private readonly LootDirector _lootDirector;
+	private readonly ShipState _ship;
 	private readonly FlightHud _hud;
 	private readonly NotificationFeed _notifications;
 	private readonly IInputService _inputService;
@@ -41,6 +43,7 @@ internal sealed class SpaceFlightScreen : IGameScreen
 		SectorDirector sectorDirector,
 		SectorRenderer sectorRenderer,
 		LootDirector lootDirector,
+		ShipState ship,
 		FlightHud hud,
 		NotificationFeed notifications,
 		IInputService inputService,
@@ -52,6 +55,7 @@ internal sealed class SpaceFlightScreen : IGameScreen
 		_sectorDirector = sectorDirector;
 		_sectorRenderer = sectorRenderer;
 		_lootDirector = lootDirector;
+		_ship = ship;
 		_hud = hud;
 		_notifications = notifications;
 		_inputService = inputService;
@@ -88,7 +92,12 @@ internal sealed class SpaceFlightScreen : IGameScreen
 			_gameSession.CurrentGameState = GameState.OnBoard;
 		}
 
-		if (CurrentGameStats.RemainingLives < 0)
+		if (_inputService.RepairPressed() && !PlayerShip.Instance.IsDead)
+		{
+			UseRepairKit();
+		}
+
+		if (PlayerShip.Instance.IsLost)
 		{
 			_iterationManager.CollapseUniverse(CollapseReason.ShipDestroyed);
 		}
@@ -102,6 +111,22 @@ internal sealed class SpaceFlightScreen : IGameScreen
 		EntityManager.Draw();
 		_hud.Draw();
 		_notifications.Draw();
+	}
+
+	private void UseRepairKit()
+	{
+		ItemInstance kit = _ship.FindRepairKit();
+
+		if (kit == null)
+		{
+			_notifications.Post("No repair kits in the cargo hold", Color.Orange);
+			return;
+		}
+
+		bool wasUsed = _ship.TryRepair(kit);
+		_notifications.Post(
+			wasUsed ? $"Used {kit.Definition.Name}" : "The hull is not damaged",
+			wasUsed ? Color.LightGreen : Color.Orange);
 	}
 
 	private void RunDebugCommands()
@@ -123,7 +148,6 @@ internal sealed class SpaceFlightScreen : IGameScreen
 		_notifications.Clear();
 		CurrentGameStats.KillCounter = 0;
 		CurrentGameStats.BossKillCounter = 0;
-		CurrentGameStats.RemainingLives = StartingLives;
 
 		Vector2 homeCentre = SectorCoordinate.Home.GetBounds(_settings.SectorSize).Center.ToVector2();
 		PlayerShip.Instance.Reset(homeCentre);

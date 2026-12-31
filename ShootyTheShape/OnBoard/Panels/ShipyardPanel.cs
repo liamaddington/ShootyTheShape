@@ -94,6 +94,18 @@ internal sealed class ShipyardPanel : IShipPanel
 
 	private void ClickSlot(HullSlot slot)
 	{
+		int storedDecorations = _ship.Decorations.Items.Count;
+		ChangePart(slot);
+		int returnedDecorations = _ship.Decorations.Items.Count - storedDecorations;
+
+		if (returnedDecorations > 0)
+		{
+			_notifications.Post($"Decorations returned to storage: {returnedDecorations}", Color.White);
+		}
+	}
+
+	private void ChangePart(HullSlot slot)
+	{
 		if (heldPart != null)
 		{
 			if (_ship.TryFitPart(heldPart, slot))

@@ -3,6 +3,7 @@ using ShootyTheShape.Items;
 using ShootyTheShape.OnBoard.Crew;
 using ShootyTheShape.Services.Content.Enums;
 using ShootyTheShape.Ship.Decor;
+using ShootyTheShape.Ship.Hull;
 using ShootyTheShape.Ui;
 
 namespace ShootyTheShape.OnBoard;
@@ -12,23 +13,27 @@ namespace ShootyTheShape.OnBoard;
 /// </summary>
 internal sealed class ShipInteriorView
 {
-	private const int HullThickness = 24;
+	private const int WallThickness = 8;
 	private const float DecorationSize = ShipInterior.TileSize * .75f;
 
-	private static readonly Point Offset = new Point(240, 190);
+	private static readonly Color WallColor = new Color(70, 78, 96);
+	private static readonly Color FloorShade = new Color(18, 21, 30);
+	private static readonly Vector2 ScreenCentre = new Vector2(960, 533);
 
 	private readonly UiCanvas _canvas;
 	private readonly ShipInterior _interior;
+	private readonly Point _offset;
 
 	public ShipInteriorView(UiCanvas canvas, ShipInterior interior)
 	{
 		_canvas = canvas;
 		_interior = interior;
+		_offset = (ScreenCentre - interior.Centre).ToPoint();
 	}
 
 	public Point GetTileAt(Vector2 screenPosition)
 	{
-		return _interior.GetTileAt(screenPosition - Offset.ToVector2());
+		return _interior.GetTileAt(screenPosition - _offset.ToVector2());
 	}
 
 	public void Draw(DecorLayout decor, CrewMember crew)
@@ -55,17 +60,18 @@ internal sealed class ShipInteriorView
 
 	private void DrawFloor()
 	{
-		Rectangle hull = ToScreen(_interior.Bounds);
-		hull.Inflate(HullThickness, HullThickness);
-		_canvas.Fill(hull, new Color(70, 78, 96));
-
-		for (int x = 0; x < _interior.SizeInTiles.X; x++)
+		//The walls go around every tile first, so that only those along the edge of the ship stay visible
+		foreach (HullBrick tile in _interior.Tiles)
 		{
-			for (int y = 0; y < _interior.SizeInTiles.Y; y++)
-			{
-				Color color = (x + y) % 2 == 0 ? new Color(34, 39, 52) : new Color(39, 45, 60);
-				_canvas.Fill(ToScreen(_interior.GetTileBounds(new Point(x, y))), color);
-			}
+			Rectangle wall = ToScreen(_interior.GetTileBounds(tile.Cell));
+			wall.Inflate(WallThickness, WallThickness);
+			_canvas.Fill(wall, WallColor);
+		}
+
+		foreach (HullBrick tile in _interior.Tiles)
+		{
+			float darkness = (tile.Cell.X + tile.Cell.Y) % 2 == 0 ? .74f : .68f;
+			_canvas.Fill(ToScreen(_interior.GetTileBounds(tile.Cell)), Color.Lerp(tile.Color, FloorShade, darkness));
 		}
 	}
 
@@ -100,17 +106,17 @@ internal sealed class ShipInteriorView
 		Vector2 position = ToScreen(crew.Position);
 
 		_canvas.Shape(PlaceholderShape.Circle, position, CrewMember.Radius * 2, Color.Bisque);
-		_canvas.Shape(PlaceholderShape.Circle, position + crew.Facing * 13, 16, Color.DarkSlateBlue);
+		_canvas.Shape(PlaceholderShape.Circle, position + crew.Facing * CrewMember.Radius * .55f, CrewMember.Radius * .7f, Color.DarkSlateBlue);
 	}
 
-	private static Rectangle ToScreen(Rectangle rectangle)
+	private Rectangle ToScreen(Rectangle rectangle)
 	{
-		rectangle.Offset(Offset);
+		rectangle.Offset(_offset);
 		return rectangle;
 	}
 
-	private static Vector2 ToScreen(Vector2 position)
+	private Vector2 ToScreen(Vector2 position)
 	{
-		return position + Offset.ToVector2();
+		return position + _offset.ToVector2();
 	}
 }

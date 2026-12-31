@@ -15,16 +15,18 @@ namespace ShootyTheShape.Tests.Ship;
 
 public class ShipStateTests
 {
-	private static readonly Point FloorTile = new Point(5, 5);
+	private static readonly Point FloorTile = new Point(1, 3);
 
 	private ItemCatalog _catalog { get; } = new();
 	private ShipLoadout _loadout { get; } = new();
-	private ShipInterior _interior { get; } = new();
+	private ShipHull _hull { get; } = new();
+	private ShipInterior _interior { get; }
 	private ShipState _ship { get; }
 
 	public ShipStateTests()
 	{
-		_ship = new ShipState(new RogueLikeSettings(), _loadout, new ShipHull(), _interior);
+		_interior = new ShipInterior(_hull);
+		_ship = new ShipState(new RogueLikeSettings(), _loadout, _hull, _interior);
 	}
 
 	[Fact]
@@ -124,7 +126,7 @@ public class ShipStateTests
 		_ship.TryPlaceDecoration(AddToShip("lava-lamp"), FloorTile);
 
 		Assert.False(_ship.TryPlaceDecoration(fern, FloorTile));
-		Assert.False(_ship.TryPlaceDecoration(fern, new Point(-1, 0)));
+		Assert.False(_ship.TryPlaceDecoration(fern, new Point(-8, -8)));
 		Assert.False(_ship.TryPlaceDecoration(fern, _interior.Stations[0].Tiles.Location));
 		Assert.Contains(fern, _ship.Decorations.Items);
 	}
@@ -179,6 +181,48 @@ public class ShipStateTests
 
 		Assert.False(_ship.Cargo.TryMoveTo(_ship.Vault, core));
 		Assert.Contains(core, _ship.Cargo.Items);
+	}
+
+	[Fact]
+	public void RepairKitsAreOnlyUsedUpWhenTheHullIsDamaged()
+	{
+		ItemInstance kit = AddToShip("patch-kit");
+
+		Assert.False(_ship.TryRepair(kit));
+		Assert.Contains(kit, _ship.Cargo.Items);
+
+		_ship.Defences.TakeDamage(ShipDefences.MaximumShield + 40);
+
+		Assert.True(_ship.TryRepair(kit));
+		Assert.Equal(85, _ship.Defences.Health);
+		Assert.Empty(_ship.Cargo.Items);
+		Assert.False(_ship.TryRepair(kit));
+	}
+
+	[Theory]
+	[InlineData(10, "patch-kit")]
+	[InlineData(60, "hull-welder")]
+	[InlineData(99, "hull-welder")]
+	public void RepairsPreferTheStrongestKitThatIsNotWasted(float healthLost, string expectedKit)
+	{
+		AddToShip("nanite-swarm");
+		AddToShip("patch-kit");
+		AddToShip("hull-welder");
+		AddToShip("heavy-rounds");
+		_ship.Defences.TakeDamage(ShipDefences.MaximumShield + healthLost);
+
+		Assert.Equal(expectedKit, _ship.FindRepairKit().Definition.Id);
+	}
+
+	[Fact]
+	public void NewIterationRestoresTheShip()
+	{
+		_ship.Defences.TakeDamage(1000);
+
+		_ship.ResetForNewIteration();
+
+		Assert.False(_ship.Defences.IsDestroyed);
+		Assert.False(_ship.Defences.IsDamaged);
 	}
 
 	private ItemInstance AddToShip(string itemId)

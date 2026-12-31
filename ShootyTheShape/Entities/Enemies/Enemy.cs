@@ -28,6 +28,10 @@ public class Enemy : Entity
 	public bool IsActive { get { return timeUntilStart <= 0; } }
 	public int PointValue { get; }
 	public float HitPoints = 1;
+
+	/// <summary>How much damage flying into this does to the player's ship.</summary>
+	public float ContactDamage { get; protected set; } = 20;
+
 	public bool IsBoss { get; set; }
 	public EnemyMotion Motion { get; set; } = EnemyMotion.Flying;
 

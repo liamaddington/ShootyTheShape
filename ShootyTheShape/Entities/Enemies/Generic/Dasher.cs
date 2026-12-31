@@ -20,6 +20,7 @@ internal class Dasher : Enemy
 		base.texture = base.contentService.GetEnemyTexture(EnemyName);
 		base.Radius = base.texture.Width / 2f;
 		base.HitPoints = 2;
+		ContactDamage = 30;
 
 		Behaviours.Add(
 			new DashAttack(

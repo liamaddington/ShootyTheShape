@@ -40,22 +40,11 @@ public sealed class ShipHull : IStatModifierSource
 		new HullSlot("Engine Bay", HullSide.Rear, HullSegment.EngineBay)
 	};
 
-	public IEnumerable<HullBrick> Bricks => Core.Concat(Slots.SelectMany(slot => slot.Attach(slot.Part)));
+	public IEnumerable<HullBrick> Bricks => Core.Concat(Slots.SelectMany(slot => slot.Bricks));
 
 	public IEnumerable<StatModifier> Modifiers => Slots
 		.Where(slot => !slot.IsStandard)
 		.SelectMany(slot => slot.Item.Definition.Modifiers);
-
-	/// <summary>Goes back to the default ship, discarding any fitted parts.</summary>
-	public void Reset()
-	{
-		foreach (HullSlot slot in Slots)
-		{
-			slot.Item = null;
-		}
-
-		Changed?.Invoke();
-	}
 
 	/// <summary>Attaches a part, or the standard one when given null.</summary>
 	/// <returns>The item which was there before, or null when it was the standard part.</returns>

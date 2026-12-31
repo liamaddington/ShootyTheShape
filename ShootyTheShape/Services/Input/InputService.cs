@@ -173,6 +173,11 @@ public class InputService : GameComponent, IInputService
 		return WasKeyPressed(Keys.Tab) || WasGamepadButtonPressed(Buttons.Y);
 	}
 
+	public bool RepairPressed()
+	{
+		return WasKeyPressed(Keys.R) || WasGamepadButtonPressed(Buttons.X);
+	}
+
 	public bool DebugSkipTimePressed()
 	{
 		return WasKeyPressed(Keys.F9);

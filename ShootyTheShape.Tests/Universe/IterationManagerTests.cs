@@ -23,7 +23,8 @@ public class IterationManagerTests
 	public IterationManagerTests()
 	{
 		var settings = new RogueLikeSettings();
-		_ship = new ShipState(settings, new ShipLoadout(), new ShipHull(), new ShipInterior());
+		var hull = new ShipHull();
+		_ship = new ShipState(settings, new ShipLoadout(), hull, new ShipInterior(hull));
 		_iterationManager = new IterationManager(
 			settings, _ship, _catalog, Substitute.For<ISectorGenerator>(), _session, new Random(1));
 		_iterationManager.BeginNextIteration();
@@ -52,7 +53,7 @@ public class IterationManagerTests
 		_ship.TryStore(_catalog.Create("heavy-rounds"));
 		_ship.Cargo.TryMoveTo(_ship.Vault, stored);
 		_ship.TryEquip(equipped);
-		_ship.TryPlaceDecoration(placed, new Point(5, 5));
+		_ship.TryPlaceDecoration(placed, new Point(1, 3));
 
 		_iterationManager.CollapseUniverse(CollapseReason.TimeExpired);
 		_iterationManager.BeginNextIteration();
@@ -61,7 +62,7 @@ public class IterationManagerTests
 		Assert.Empty(_ship.Cargo.Items);
 		Assert.Equal(ItemCatalog.PottedFern, Assert.Single(_ship.Decorations.Items).Definition.Id);
 		Assert.All(_ship.Loadout.Slots, slot => Assert.True(slot.IsEmpty));
-		Assert.Same(placed, _ship.Decor.Placements[new Point(5, 5)]);
+		Assert.Same(placed, _ship.Decor.Placements[new Point(1, 3)]);
 	}
 
 	[Fact]

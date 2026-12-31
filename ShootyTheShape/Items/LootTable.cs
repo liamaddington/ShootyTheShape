@@ -47,11 +47,11 @@ public sealed class LootTable
 		List<ItemDefinition> candidates = _catalog.Definitions
 			.Where(definition => definition.Rarity >= minimumRarity)
 			.ToList();
-		int roll = _random.Next(candidates.Sum(definition => GetWeight(definition.Rarity, dangerLevel)));
+		int roll = _random.Next(candidates.Sum(definition => GetWeight(definition, dangerLevel)));
 
 		foreach (ItemDefinition candidate in candidates)
 		{
-			roll -= GetWeight(candidate.Rarity, dangerLevel);
+			roll -= GetWeight(candidate, dangerLevel);
 
 			if (roll < 0)
 			{
@@ -60,6 +60,11 @@ public sealed class LootTable
 		}
 
 		throw new InvalidOperationException("Item weights changed while rolling loot.");
+	}
+
+	private static int GetWeight(ItemDefinition definition, int dangerLevel)
+	{
+		return GetWeight(definition.Rarity, dangerLevel) * definition.DropWeight;
 	}
 
 	private static int GetWeight(ItemRarity rarity, int dangerLevel)

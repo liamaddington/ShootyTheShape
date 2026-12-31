@@ -8,5 +8,6 @@ public enum PlaceholderShape
 	Circle,
 	Diamond,
 	Ring,
-	Brick
+	Brick,
+	Cross
 }

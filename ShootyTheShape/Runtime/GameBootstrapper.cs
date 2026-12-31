@@ -60,7 +60,8 @@ public sealed class GameBootstrapper
 			renderService,
 			inputService,
 			_serviceProvider.GetRequiredService<IShipStats>(),
-			_serviceProvider.GetRequiredService<ShipHull>());
+			_serviceProvider.GetRequiredService<ShipHull>(),
+			_serviceProvider.GetRequiredService<ShipState>().Defences);
 		EntityManager.Add(playerShip);
 		renderService.SetCameraPosition(playerShip.Position);
 
@@ -147,6 +148,7 @@ public sealed class GameBootstrapper
 		services.AddSingleton<UiCanvas>();
 		services.AddSingleton<NotificationFeed>();
 		services.AddSingleton<CollapseClockView>();
+		services.AddSingleton<ShipDefencesView>();
 		services.AddSingleton<FlightHud>();
 		services.AddSingleton<ShipInteriorView>();
 		services.AddSingleton<DecorationTool>();

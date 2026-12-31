@@ -42,7 +42,7 @@ internal sealed class ShipBlueprintView
 		foreach (HullSlot slot in _hull.Slots)
 		{
 			bool isPreview = slot == previewSlot;
-			DrawBricks(slot.Attach(isPreview ? previewPart : slot.Part), isPreview ? .7f : 1);
+			DrawBricks(isPreview ? slot.Attach(previewPart) : slot.Bricks, isPreview ? .7f : 1);
 		}
 	}
 

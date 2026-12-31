@@ -160,8 +160,8 @@ public class EntityManager
 			{
 				if (allEnemies[i].IsActive && IsColliding(PlayerShip.Instance, allEnemies[i]))
 				{
-					PlayerShip.Instance.Kill();
-					RemoveAllEnemies();
+					PlayerShip.Instance.TakeDamage(allEnemies[i].ContactDamage);
+					allEnemies[i].WasTouched();
 					break;
 				}
 			}
@@ -176,8 +176,7 @@ public class EntityManager
 			{
 				if (allBosses[i].IsActive && IsColliding(PlayerShip.Instance, allBosses[i]))
 				{
-					PlayerShip.Instance.Kill();
-					RemoveAllEnemies();
+					PlayerShip.Instance.TakeDamage(allBosses[i].ContactDamage);
 					break;
 				}
 			}

@@ -17,6 +17,7 @@ internal class Zain : Enemy
 		base.Name = EnemyName.Zain;
 		texture = contentService.GetEnemyTexture(Name);
 		HitPoints = 100;
+		ContactDamage = 50;
 		IsBoss = true;
 		Radius = texture.Width / 2f;
 

@@ -31,14 +31,17 @@ public sealed class HullSlot
 
 			return Side switch
 			{
-				HullSide.Front => new Rectangle(core, 0, reach, core),
-				HullSide.Rear => new Rectangle(-reach, 0, reach, core),
-				HullSide.Port => new Rectangle(-reach, -reach, core + reach * 2, reach),
-				HullSide.Starboard => new Rectangle(-reach, core, core + reach * 2, reach),
+				HullSide.Front => new Rectangle(0, -reach, core, reach),
+				HullSide.Rear => new Rectangle(0, core, core, reach),
+				HullSide.Port => new Rectangle(-reach, -reach, reach, core + reach * 2),
+				HullSide.Starboard => new Rectangle(core, -reach, reach, core + reach * 2),
 				_ => throw new InvalidOperationException($"Unknown side {Side}.")
 			};
 		}
 	}
+
+	/// <summary>The bricks of the current part, where they are on the ship.</summary>
+	public IEnumerable<HullBrick> Bricks => Attach(Part);
 
 	public HullSlot(string name, HullSide side, HullSegment segment)
 	{
@@ -61,10 +64,10 @@ public sealed class HullSlot
 
 		Point origin = Side switch
 		{
-			HullSide.Front => new Point(area.Left, centredY),
-			HullSide.Rear => new Point(area.Right - part.Size.X, centredY),
-			HullSide.Port => new Point(centredX, area.Bottom - part.Size.Y),
-			_ => new Point(centredX, area.Top)
+			HullSide.Front => new Point(centredX, area.Bottom - part.Size.Y),
+			HullSide.Rear => new Point(centredX, area.Top),
+			HullSide.Port => new Point(area.Right - part.Size.X, centredY),
+			_ => new Point(area.Left, centredY)
 		};
 
 		return part.Bricks.Select(brick => brick with { Cell = origin + Flip(brick.Cell, part) });
@@ -72,6 +75,6 @@ public sealed class HullSlot
 
 	private Point Flip(Point cell, ShipPart part)
 	{
-		return Side == HullSide.Starboard ? new Point(cell.X, part.Size.Y - 1 - cell.Y) : cell;
+		return Side == HullSide.Starboard ? new Point(part.Size.X - 1 - cell.X, cell.Y) : cell;
 	}
 }

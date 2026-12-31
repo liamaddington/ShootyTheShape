@@ -39,7 +39,6 @@ public class ContentService : ContentManager, IContentService
 	//HUD
 	public Texture2D Score { get; set; }
 	public Texture2D WaveNumber { get; set; }
-	public Texture2D LivesRemaining { get; set; }
 	public Texture2D BossHp { get; set; }
 
 	//Menu textures

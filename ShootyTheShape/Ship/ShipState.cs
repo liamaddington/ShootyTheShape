@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using ShootyTheShape.Items;
 using ShootyTheShape.Items.Enums;
@@ -25,6 +26,7 @@ public sealed class ShipState
 	public ShipLoadout Loadout { get; }
 	public ShipHull Hull { get; }
 	public DecorLayout Decor { get; }
+	public ShipDefences Defences { get; } = new ShipDefences();
 
 	public ShipState(RogueLikeSettings settings, ShipLoadout loadout, ShipHull hull, ShipInterior interior)
 	{
@@ -78,7 +80,10 @@ public sealed class ShipState
 		return true;
 	}
 
-	/// <summary>Attaches a part from the cargo hold to the ship, returning any replaced part to it.</summary>
+	/// <summary>
+	/// Attaches a part from the cargo hold to the ship, returning any replaced part to it.
+	/// Decorations in that piece of the ship go back to storage if its shape changes.
+	/// </summary>
 	public bool TryFitPart(ItemInstance item, HullSlot slot)
 	{
 		if (!slot.Accepts(item) || !Cargo.Remove(item))
@@ -86,7 +91,7 @@ public sealed class ShipState
 			return false;
 		}
 
-		ItemInstance previous = Hull.Replace(slot, item);
+		ItemInstance previous = ReplacePart(slot, item);
 
 		if (previous != null)
 		{
@@ -96,7 +101,7 @@ public sealed class ShipState
 		return true;
 	}
 
-	/// <summary>Swaps a fitted part for the standard one.</summary>
+	/// <summary>Swaps a fitted part for the standard one, with the same effect on decorations as fitting one.</summary>
 	public bool TryRemovePart(HullSlot slot)
 	{
 		if (slot.IsStandard || !Cargo.TryAdd(slot.Item))
@@ -104,8 +109,34 @@ public sealed class ShipState
 			return false;
 		}
 
-		Hull.Replace(slot, null);
+		ReplacePart(slot, null);
 		return true;
+	}
+
+	/// <summary>Uses up a repair kit from the cargo hold, unless there is nothing to repair.</summary>
+	public bool TryRepair(ItemInstance kit)
+	{
+		if (kit.Definition.Category != ItemCategory.Repair || !Cargo.Items.Contains(kit))
+		{
+			return false;
+		}
+
+		return Defences.TryRepair(kit.Definition.RepairAmount) && Cargo.Remove(kit);
+	}
+
+	/// <summary>
+	/// Finds the strongest repair kit in the cargo hold which wouldn't be partly wasted, or the weakest if all would.
+	/// </summary>
+	/// <returns>The kit, or null when there are none.</returns>
+	public ItemInstance FindRepairKit()
+	{
+		float missingHealth = ShipDefences.MaximumHealth - Defences.Health;
+		List<ItemInstance> kits = Cargo.Items
+			.Where(item => item.Definition.Category == ItemCategory.Repair)
+			.OrderBy(item => item.Definition.RepairAmount)
+			.ToList();
+
+		return kits.LastOrDefault(kit => kit.Definition.RepairAmount <= missingHealth) ?? kits.FirstOrDefault();
 	}
 
 	public bool TryPlaceDecoration(ItemInstance item, Point tile)
@@ -118,12 +149,38 @@ public sealed class ShipState
 		return Decor.Placements.TryGetValue(tile, out ItemInstance item) && Decorations.TryAdd(item) && Decor.Remove(tile);
 	}
 
-	/// <summary>Discards everything except decorations and the contents of the vault.</summary>
+	/// <summary>Goes back to the default ship, discarding everything except decorations and the contents of the vault.</summary>
 	public void ResetForNewIteration()
 	{
 		Cargo.Clear();
 		Loadout.Clear();
-		Hull.Reset();
+		Defences.Restore();
+
+		foreach (HullSlot slot in Hull.Slots.Where(slot => !slot.IsStandard))
+		{
+			ReplacePart(slot, null);
+		}
+	}
+
+	private ItemInstance ReplacePart(HullSlot slot, ItemInstance item)
+	{
+		HashSet<Point> previousTiles = GetTiles(slot);
+		ItemInstance previousItem = Hull.Replace(slot, item);
+
+		if (!previousTiles.SetEquals(GetTiles(slot)))
+		{
+			foreach (Point tile in Decor.Placements.Keys.Where(previousTiles.Contains).ToList())
+			{
+				TryPickUpDecoration(tile);
+			}
+		}
+
+		return previousItem;
+	}
+
+	private static HashSet<Point> GetTiles(HullSlot slot)
+	{
+		return slot.Bricks.Select(brick => brick.Cell).ToHashSet();
 	}
 
 	private ItemContainer GetStorageFor(ItemInstance item)
