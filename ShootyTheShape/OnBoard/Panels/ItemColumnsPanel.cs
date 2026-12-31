@@ -20,6 +20,7 @@ internal abstract class ItemColumnsPanel : IShipPanel
 
 	private readonly UiCanvas _canvas;
 	private readonly IInputService _inputService;
+	private readonly ItemDetailsView _detailsView;
 	private readonly string _hint;
 	private readonly Rectangle _bounds;
 	private readonly List<(ItemColumn Column, ItemListView View)> _columns;
@@ -28,6 +29,7 @@ internal abstract class ItemColumnsPanel : IShipPanel
 	{
 		_canvas = canvas;
 		_inputService = inputService;
+		_detailsView = new ItemDetailsView(canvas);
 		_hint = hint;
 
 		int columnWidth = Math.Min(MaximumColumnWidth, (MaximumWidth - Padding) / columns.Length - Padding);
@@ -91,12 +93,7 @@ internal abstract class ItemColumnsPanel : IShipPanel
 
 		if (item != null)
 		{
-			ItemDefinition definition = item.Definition;
-			string effects = string.Join(", ", definition.Modifiers.Select(modifier => modifier.Describe()));
-			string details = definition.CanPersist ? $"{definition.Rarity}  {effects}" : $"{definition.Rarity}  {effects}  Cannot be stored in the vault";
-
-			_canvas.Text(definition.Description, position, Color.White);
-			_canvas.Text(details, position + new Vector2(0, 38), definition.Rarity.ToColor(), UiCanvas.SmallText);
+			_detailsView.Draw(item, position);
 		}
 
 		_canvas.Text($"{_hint}   [E] Close", new Vector2(position.X, _bounds.Bottom - 55), Color.Gray, UiCanvas.SmallText);

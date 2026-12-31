@@ -27,6 +27,7 @@ internal sealed class OnBoardScreen : IGameScreen
 	private readonly CargoPanel _cargoPanel;
 	private readonly DecorationPanel _decorationPanel;
 	private readonly VaultPanel _vaultPanel;
+	private readonly ShipyardPanel _shipyardPanel;
 	private readonly CollapseClockView _clockView;
 	private readonly NotificationFeed _notifications;
 	private readonly IInputService _inputService;
@@ -48,6 +49,7 @@ internal sealed class OnBoardScreen : IGameScreen
 		CargoPanel cargoPanel,
 		DecorationPanel decorationPanel,
 		VaultPanel vaultPanel,
+		ShipyardPanel shipyardPanel,
 		CollapseClockView clockView,
 		NotificationFeed notifications,
 		IInputService inputService,
@@ -64,6 +66,7 @@ internal sealed class OnBoardScreen : IGameScreen
 		_cargoPanel = cargoPanel;
 		_decorationPanel = decorationPanel;
 		_vaultPanel = vaultPanel;
+		_shipyardPanel = shipyardPanel;
 		_clockView = clockView;
 		_notifications = notifications;
 		_inputService = inputService;
@@ -112,8 +115,16 @@ internal sealed class OnBoardScreen : IGameScreen
 		}
 
 		_clockView.Draw(_iterationManager.Current, isPaused: !_settings.ClockRunsOnBoard);
-		openPanel?.Draw();
-		_notifications.Draw();
+
+		if (openPanel == null)
+		{
+			_notifications.Draw();
+		}
+		else
+		{
+			openPanel.Draw();
+			_notifications.DrawAboveWindow();
+		}
 	}
 
 	private void UpdateOpenPanel()
@@ -153,17 +164,26 @@ internal sealed class OnBoardScreen : IGameScreen
 				Launch();
 				break;
 			case StationType.CargoHold:
-				openPanel = _cargoPanel;
+				OpenPanel(_cargoPanel);
 				break;
 			case StationType.Decorations:
-				openPanel = _decorationPanel;
+				OpenPanel(_decorationPanel);
 				break;
 			case StationType.Vault:
-				openPanel = _vaultPanel;
+				OpenPanel(_vaultPanel);
+				break;
+			case StationType.Shipyard:
+				OpenPanel(_shipyardPanel);
 				break;
 			default:
 				throw new ArgumentOutOfRangeException(nameof(station), station, null);
 		}
+	}
+
+	private void OpenPanel(IShipPanel panel)
+	{
+		openPanel = panel;
+		openPanel.Open();
 	}
 
 	private void Launch()

@@ -136,6 +136,7 @@ public class ContentService : ContentManager, IContentService
 		return texture;
 	}
 
+	[Obsolete("The player's ship is now drawn from its parts by HullPainter.")]
 	public Texture2D GetPlayerShipTexture()
 	{
 		return base.Load<Texture2D>(contentPath + "playership");
@@ -157,12 +158,23 @@ public class ContentService : ContentManager, IContentService
 	{
 		if (!_placeholderTextures.TryGetValue(shape, out Texture2D texture))
 		{
-			var graphicsDeviceService = (IGraphicsDeviceService)ServiceProvider.GetService(typeof(IGraphicsDeviceService));
-			texture = PlaceholderTextureFactory.Create(graphicsDeviceService.GraphicsDevice, shape);
+			texture = PlaceholderTextureFactory.Create(GetGraphicsDevice(), shape);
 			_placeholderTextures.Add(shape, texture);
 		}
 
 		return texture;
+	}
+
+	public Texture2D CreateTexture(int size, Color[] pixels)
+	{
+		var texture = new Texture2D(GetGraphicsDevice(), size, size);
+		texture.SetData(pixels);
+		return texture;
+	}
+
+	private GraphicsDevice GetGraphicsDevice()
+	{
+		return ((IGraphicsDeviceService)ServiceProvider.GetService(typeof(IGraphicsDeviceService))).GraphicsDevice;
 	}
 
 	public SpriteFont GetFont(FontStyles font)

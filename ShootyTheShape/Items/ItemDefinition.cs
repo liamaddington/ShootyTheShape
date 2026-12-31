@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ShootyTheShape.Items.Enums;
 using ShootyTheShape.Services.Content.Enums;
+using ShootyTheShape.Ship.Hull;
 using ShootyTheShape.Ship.Stats;
 
 namespace ShootyTheShape.Items;
@@ -19,6 +20,9 @@ public sealed class ItemDefinition
 
 	/// <summary>The slot this item fits in. Only used by <see cref="ItemCategory.Equipment"/>.</summary>
 	public EquipmentSlotType Slot { get; init; }
+
+	/// <summary>What this item looks like on the ship. Only used by <see cref="ItemCategory.ShipPart"/>.</summary>
+	public ShipPart Part { get; init; }
 
 	public IReadOnlyList<StatModifier> Modifiers { get; init; } = Array.Empty<StatModifier>();
 

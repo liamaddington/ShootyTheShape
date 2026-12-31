@@ -12,6 +12,7 @@ internal static class PlaceholderTextureFactory
 	public const int Size = 64;
 
 	private const float RingThickness = 8;
+	private const float BrickMargin = 8;
 
 	public static Texture2D Create(GraphicsDevice graphicsDevice, PlaceholderShape shape)
 	{
@@ -39,6 +40,7 @@ internal static class PlaceholderTextureFactory
 			PlaceholderShape.Circle => radius - distance,
 			PlaceholderShape.Diamond => radius - Math.Abs(fromCentre.X) - Math.Abs(fromCentre.Y),
 			PlaceholderShape.Ring => Math.Min(radius - distance, distance - (radius - RingThickness)),
+			PlaceholderShape.Brick => radius - BrickMargin - Math.Max(Math.Abs(fromCentre.X), Math.Abs(fromCentre.Y)),
 			_ => throw new ArgumentOutOfRangeException(nameof(shape), shape, null)
 		};
 	}

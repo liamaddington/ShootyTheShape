@@ -53,10 +53,10 @@ internal sealed class ShipMovement
 		_ship = ship;
 	}
 
-	public void Update(ShipControls controls, float speedMultiplier)
+	public void Update(ShipControls controls, float speedMultiplier, float handlingMultiplier = 1)
 	{
 		IsDrifting = controls.DriftHeld;
-		Steer(controls.Steering);
+		Steer(controls.Steering * handlingMultiplier);
 
 		if (_dashCooldownRemaining > 0)
 		{

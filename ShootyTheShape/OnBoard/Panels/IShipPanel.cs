@@ -5,6 +5,11 @@ namespace ShootyTheShape.OnBoard.Panels;
 /// </summary>
 internal interface IShipPanel
 {
+	/// <summary>Called each time the panel appears.</summary>
+	void Open()
+	{
+	}
+
 	void Update();
 
 	void Draw();

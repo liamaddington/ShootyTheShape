@@ -3,6 +3,7 @@ using ShootyTheShape.Items;
 using ShootyTheShape.Items.Enums;
 using ShootyTheShape.OnBoard;
 using ShootyTheShape.Ship.Decor;
+using ShootyTheShape.Ship.Hull;
 using ShootyTheShape.Universe;
 
 namespace ShootyTheShape.Ship;
@@ -22,14 +23,16 @@ public sealed class ShipState
 	public ItemContainer Vault { get; }
 
 	public ShipLoadout Loadout { get; }
+	public ShipHull Hull { get; }
 	public DecorLayout Decor { get; }
 
-	public ShipState(RogueLikeSettings settings, ShipLoadout loadout, ShipInterior interior)
+	public ShipState(RogueLikeSettings settings, ShipLoadout loadout, ShipHull hull, ShipInterior interior)
 	{
 		Cargo = new ItemContainer("Cargo Hold", settings.CargoCapacity, item => !IsDecoration(item));
 		Decorations = new ItemContainer("Decorations", null, IsDecoration);
 		Vault = new ItemContainer("Continuum Vault", settings.VaultCapacity, item => item.Definition.CanPersist && !IsDecoration(item));
 		Loadout = loadout;
+		Hull = hull;
 		Decor = new DecorLayout(interior.IsFloorTile);
 	}
 
@@ -75,6 +78,36 @@ public sealed class ShipState
 		return true;
 	}
 
+	/// <summary>Attaches a part from the cargo hold to the ship, returning any replaced part to it.</summary>
+	public bool TryFitPart(ItemInstance item, HullSlot slot)
+	{
+		if (!slot.Accepts(item) || !Cargo.Remove(item))
+		{
+			return false;
+		}
+
+		ItemInstance previous = Hull.Replace(slot, item);
+
+		if (previous != null)
+		{
+			Cargo.TryAdd(previous);
+		}
+
+		return true;
+	}
+
+	/// <summary>Swaps a fitted part for the standard one.</summary>
+	public bool TryRemovePart(HullSlot slot)
+	{
+		if (slot.IsStandard || !Cargo.TryAdd(slot.Item))
+		{
+			return false;
+		}
+
+		Hull.Replace(slot, null);
+		return true;
+	}
+
 	public bool TryPlaceDecoration(ItemInstance item, Point tile)
 	{
 		return Decorations.Items.Contains(item) && Decor.TryPlace(tile, item) && Decorations.Remove(item);
@@ -90,6 +123,7 @@ public sealed class ShipState
 	{
 		Cargo.Clear();
 		Loadout.Clear();
+		Hull.Reset();
 	}
 
 	private ItemContainer GetStorageFor(ItemInstance item)

@@ -7,5 +7,6 @@ public enum PlaceholderShape
 {
 	Circle,
 	Diamond,
-	Ring
+	Ring,
+	Brick
 }

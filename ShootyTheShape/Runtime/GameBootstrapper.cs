@@ -18,6 +18,7 @@ using ShootyTheShape.Services.Input;
 using ShootyTheShape.Services.Rendering;
 using ShootyTheShape.Services.Spawning;
 using ShootyTheShape.Ship;
+using ShootyTheShape.Ship.Hull;
 using ShootyTheShape.Ship.Stats;
 using ShootyTheShape.SpaceFlight;
 using ShootyTheShape.Ui;
@@ -58,7 +59,8 @@ public sealed class GameBootstrapper
 			audioService,
 			renderService,
 			inputService,
-			_serviceProvider.GetRequiredService<IShipStats>());
+			_serviceProvider.GetRequiredService<IShipStats>(),
+			_serviceProvider.GetRequiredService<ShipHull>());
 		EntityManager.Add(playerShip);
 		renderService.SetCameraPosition(playerShip.Position);
 
@@ -129,11 +131,13 @@ public sealed class GameBootstrapper
 
 		services.AddSingleton<ShipInterior>();
 		services.AddSingleton<ShipLoadout>();
+		services.AddSingleton<ShipHull>();
 		services.AddSingleton<ShipState>();
 		services.AddSingleton<CrewMember>();
 
 		//Add anything else which should affect the ship's stats here
 		services.AddSingleton<IStatModifierSource>(serviceProvider => serviceProvider.GetRequiredService<ShipLoadout>());
+		services.AddSingleton<IStatModifierSource>(serviceProvider => serviceProvider.GetRequiredService<ShipHull>());
 		services.AddSingleton<IStatModifierSource>(serviceProvider => serviceProvider.GetRequiredService<CrewMember>());
 		services.AddSingleton<IShipStats, ShipStats>();
 	}
@@ -149,6 +153,7 @@ public sealed class GameBootstrapper
 		services.AddSingleton<CargoPanel>();
 		services.AddSingleton<DecorationPanel>();
 		services.AddSingleton<VaultPanel>();
+		services.AddSingleton<ShipyardPanel>();
 	}
 
 	private static void AddScreens(IServiceCollection services)

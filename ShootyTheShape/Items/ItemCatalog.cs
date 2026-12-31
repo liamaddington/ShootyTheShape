@@ -3,6 +3,7 @@ using System.Linq;
 using ShootyTheShape.Entities.Player.Weapons.Enums;
 using ShootyTheShape.Items.Enums;
 using ShootyTheShape.Services.Content.Enums;
+using ShootyTheShape.Ship.Hull;
 using ShootyTheShape.Ship.Stats;
 
 namespace ShootyTheShape.Items;
@@ -33,6 +34,239 @@ public sealed class ItemCatalog : IItemCatalog
 	}
 
 	private static IEnumerable<ItemDefinition> CreateDefaultDefinitions()
+	{
+		return CreateEquipment().Concat(CreateShipParts()).Concat(CreateDecorations());
+	}
+
+	private static IEnumerable<ItemDefinition> CreateShipParts()
+	{
+		yield return new ItemDefinition
+		{
+			Id = "needle-cockpit",
+			Name = "Needle Cockpit",
+			Description = "All nose. Shots leave it in a hurry.",
+			Category = ItemCategory.ShipPart,
+			Rarity = ItemRarity.Common,
+			Shape = PlaceholderShape.Brick,
+			Tint = new Color(214, 186, 110),
+			Modifiers = new[]
+			{
+				new StatModifier(StatType.WeaponShotSpeed, .25f)
+			},
+			Part = new ShipPart(
+				HullSegment.Cockpit,
+				new Color(214, 186, 110),
+				"#.......",
+				"##=.....",
+				"##oo####",
+				"##oo####",
+				"##=.....",
+				"#.......")
+		};
+
+		yield return new ItemDefinition
+		{
+			Id = "gunner-cockpit",
+			Name = "Gunner Cockpit",
+			Description = "More triggers than windows.",
+			Category = ItemCategory.ShipPart,
+			Rarity = ItemRarity.Uncommon,
+			Shape = PlaceholderShape.Brick,
+			Tint = new Color(150, 120, 90),
+			Modifiers = new[]
+			{
+				new StatModifier(StatType.WeaponFireRate, .3f),
+				new StatModifier(StatType.ShipSpeed, -.1f)
+			},
+			Part = new ShipPart(
+				HullSegment.Cockpit,
+				new Color(150, 120, 90),
+				"##===",
+				"###..",
+				"#ooo.",
+				"#ooo.",
+				"###..",
+				"##===")
+		};
+
+		yield return new ItemDefinition
+		{
+			Id = "command-canopy",
+			Name = "Command Canopy",
+			Description = "You can see exactly where to hit them.",
+			Category = ItemCategory.ShipPart,
+			Rarity = ItemRarity.Rare,
+			Shape = PlaceholderShape.Brick,
+			Tint = new Color(120, 90, 170),
+			Modifiers = new[]
+			{
+				new StatModifier(StatType.WeaponDamage, .3f)
+			},
+			Part = new ShipPart(
+				HullSegment.Cockpit,
+				new Color(120, 90, 170),
+				"###...",
+				"#ooo#.",
+				"#oooo#",
+				"#oooo#",
+				"#ooo#.",
+				"###...")
+		};
+
+		yield return new ItemDefinition
+		{
+			Id = "swept-wing",
+			Name = "Swept Wing",
+			Description = "Leans into the turns for you.",
+			Category = ItemCategory.ShipPart,
+			Rarity = ItemRarity.Common,
+			Shape = PlaceholderShape.Brick,
+			Tint = new Color(110, 170, 130),
+			Modifiers = new[]
+			{
+				new StatModifier(StatType.ShipHandling, .1f),
+				new StatModifier(StatType.ShipSpeed, .05f)
+			},
+			Part = new ShipPart(
+				HullSegment.Wing,
+				new Color(110, 170, 130),
+				"##........",
+				"###.......",
+				".##=......",
+				".###......",
+				"..###.....",
+				"..####=...",
+				"..######..",
+				"..######..")
+		};
+
+		yield return new ItemDefinition
+		{
+			Id = "gun-wing",
+			Name = "Gun Wing",
+			Description = "Mostly gun, some wing.",
+			Category = ItemCategory.ShipPart,
+			Rarity = ItemRarity.Uncommon,
+			Shape = PlaceholderShape.Brick,
+			Tint = new Color(170, 90, 80),
+			Modifiers = new[]
+			{
+				new StatModifier(StatType.WeaponDamage, .2f),
+				new StatModifier(StatType.ShipHandling, -.05f)
+			},
+			Part = new ShipPart(
+				HullSegment.Wing,
+				new Color(170, 90, 80),
+				"..#####=",
+				"..####..",
+				"..####..",
+				"..#####=",
+				".######.",
+				".######.")
+		};
+
+		yield return new ItemDefinition
+		{
+			Id = "razor-wing",
+			Name = "Razor Wing",
+			Description = "Points forwards, which is asking for trouble.",
+			Category = ItemCategory.ShipPart,
+			Rarity = ItemRarity.Rare,
+			Shape = PlaceholderShape.Brick,
+			Tint = new Color(70, 78, 100),
+			Modifiers = new[]
+			{
+				new StatModifier(StatType.ShipHandling, .25f)
+			},
+			Part = new ShipPart(
+				HullSegment.Wing,
+				new Color(70, 78, 100),
+				"........=#",
+				".......=##",
+				"......###.",
+				".....###..",
+				"....####..",
+				"...####...",
+				"..######..",
+				"..######..")
+		};
+
+		yield return new ItemDefinition
+		{
+			Id = "twin-thrusters",
+			Name = "Twin Thrusters",
+			Description = "Two engines are better than one.",
+			Category = ItemCategory.ShipPart,
+			Rarity = ItemRarity.Common,
+			Shape = PlaceholderShape.Brick,
+			Tint = new Color(200, 140, 80),
+			Modifiers = new[]
+			{
+				new StatModifier(StatType.ShipSpeed, .15f)
+			},
+			Part = new ShipPart(
+				HullSegment.EngineBay,
+				new Color(200, 140, 80),
+				"*=###",
+				"*=###",
+				"...##",
+				"...##",
+				"*=###",
+				"*=###")
+		};
+
+		yield return new ItemDefinition
+		{
+			Id = "freight-engine",
+			Name = "Freight Engine",
+			Description = "Built to haul moons. Corners are optional.",
+			Category = ItemCategory.ShipPart,
+			Rarity = ItemRarity.Uncommon,
+			Shape = PlaceholderShape.Brick,
+			Tint = new Color(140, 130, 60),
+			Modifiers = new[]
+			{
+				new StatModifier(StatType.ShipSpeed, .35f),
+				new StatModifier(StatType.ShipHandling, -.15f)
+			},
+			Part = new ShipPart(
+				HullSegment.EngineBay,
+				new Color(140, 130, 60),
+				".=####",
+				"**####",
+				"**#=##",
+				"**#=##",
+				"**####",
+				".=####")
+		};
+
+		yield return new ItemDefinition
+		{
+			Id = "vector-engine",
+			Name = "Vector Engine",
+			Description = "Pushes in whichever direction you had in mind.",
+			Category = ItemCategory.ShipPart,
+			Rarity = ItemRarity.Rare,
+			Shape = PlaceholderShape.Brick,
+			Tint = new Color(80, 150, 170),
+			Modifiers = new[]
+			{
+				new StatModifier(StatType.ShipSpeed, .2f),
+				new StatModifier(StatType.ShipHandling, .2f)
+			},
+			Part = new ShipPart(
+				HullSegment.EngineBay,
+				new Color(80, 150, 170),
+				"**=##",
+				".####",
+				"*=###",
+				"*=###",
+				".####",
+				"**=##")
+		};
+	}
+
+	private static IEnumerable<ItemDefinition> CreateEquipment()
 	{
 		yield return new ItemDefinition
 		{
@@ -94,7 +328,10 @@ public sealed class ItemCatalog : IItemCatalog
 			CanPersist = false,
 			Modifiers = new[] { new StatModifier(StatType.WeaponDamage, 1f) }
 		};
+	}
 
+	private static IEnumerable<ItemDefinition> CreateDecorations()
+	{
 		yield return new ItemDefinition
 		{
 			Id = PottedFern,

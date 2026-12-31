@@ -25,7 +25,8 @@ public sealed class ShipInterior
 		new ShipStation(StationType.Helm, "Helm", "Launch into space", new Rectangle(8, 0, 2, 1), Color.SteelBlue),
 		new ShipStation(StationType.CargoHold, "Cargo", "Manage cargo and equipment", new Rectangle(0, 3, 1, 3), Color.Peru),
 		new ShipStation(StationType.Decorations, "Decor", "Choose a decoration", new Rectangle(8, 8, 2, 1), Color.SeaGreen),
-		new ShipStation(StationType.Vault, "Vault", "Open the Continuum Vault", new Rectangle(17, 3, 1, 3), Color.Goldenrod)
+		new ShipStation(StationType.Vault, "Vault", "Open the Continuum Vault", new Rectangle(17, 3, 1, 3), Color.Goldenrod),
+		new ShipStation(StationType.Shipyard, "Shipyard", "Change the ship's parts", new Rectangle(3, 8, 3, 1), Color.IndianRed)
 	};
 
 	public bool IsFloorTile(Point tile)

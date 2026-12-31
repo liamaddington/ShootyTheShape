@@ -6,6 +6,7 @@ using ShootyTheShape.Services.Audio;
 using ShootyTheShape.Services.Content;
 using ShootyTheShape.Services.Input;
 using ShootyTheShape.Services.Rendering;
+using ShootyTheShape.Ship.Hull;
 using ShootyTheShape.Ship.Stats;
 
 namespace ShootyTheShape.Entities.Player;
@@ -26,11 +27,12 @@ public class PlayerShip : Entity
 		IAudioService audioService,
 		IRenderService renderService,
 		IInputService inputService,
-		IShipStats shipStats)
+		IShipStats shipStats,
+		ShipHull hull)
 	{
 		if (instance == null)
 		{
-			instance = new PlayerShip(contentService, audioService, renderService, inputService, shipStats);
+			instance = new PlayerShip(contentService, audioService, renderService, inputService, shipStats, hull);
 		}
 
 		return instance;
@@ -49,6 +51,7 @@ public class PlayerShip : Entity
 
 	private IInputService _inputService { get; }
 	private IShipStats _shipStats { get; }
+	private ShipHull _hull { get; }
 	private ShipMovement _movement { get; }
 	private MotionTrail _trail { get; } = new MotionTrail();
 
@@ -65,20 +68,29 @@ public class PlayerShip : Entity
 		IAudioService audioService,
 		IRenderService renderService,
 		IInputService inputService,
-		IShipStats shipStats)
+		IShipStats shipStats,
+		ShipHull hull)
 		: base(contentService, audioService, renderService)
 	{
 		_inputService = inputService;
 		_shipStats = shipStats;
+		_hull = hull;
 		_movement = new ShipMovement(this);
 
-		texture = contentService.GetPlayerShipTexture();
+		_hull.Changed += PaintHull;
+		PaintHull();
 		Position = GameRoot.ArenaSize / 2;
 		Radius = 10;
 		Orientation = 0;
 
 		_primaryWeapon = new BasicShot(this, contentService, audioService, renderService, inputService, shipStats, 1, 1, 1, 1);
 		_secondaryWeapon = new HomingPlasmaBurstCannon(this, contentService, audioService, renderService, inputService, shipStats, 1, 1, 1, 1);
+	}
+
+	private void PaintHull()
+	{
+		texture?.Dispose();
+		texture = contentService.CreateTexture(HullPainter.TextureSize, HullPainter.Paint(_hull.Bricks));
 	}
 
 	public override void Update()
@@ -113,7 +125,10 @@ public class PlayerShip : Entity
 			_inputService.Dash(),
 			_inputService.Drift());
 
-		_movement.Update(controls, _shipStats.GetMultiplier(StatType.ShipSpeed));
+		_movement.Update(
+			controls,
+			_shipStats.GetMultiplier(StatType.ShipSpeed),
+			_shipStats.GetMultiplier(StatType.ShipHandling));
 		_trail.Update(this, _movement.IsDashing || _movement.IsDrifting);
 
 		Position += Velocity;

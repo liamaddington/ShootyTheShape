@@ -6,6 +6,7 @@ using ShootyTheShape.Items.Enums;
 using ShootyTheShape.OnBoard;
 using ShootyTheShape.OnBoard.Crew;
 using ShootyTheShape.Ship;
+using ShootyTheShape.Ship.Hull;
 using ShootyTheShape.Ship.Stats;
 using ShootyTheShape.Universe;
 using Xunit;
@@ -23,7 +24,7 @@ public class ShipStateTests
 
 	public ShipStateTests()
 	{
-		_ship = new ShipState(new RogueLikeSettings(), _loadout, _interior);
+		_ship = new ShipState(new RogueLikeSettings(), _loadout, new ShipHull(), _interior);
 	}
 
 	[Fact]

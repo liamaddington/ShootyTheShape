@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using ShootyTheShape.Items;
+using ShootyTheShape.Items.Enums;
 using ShootyTheShape.Services.Input;
 using ShootyTheShape.Ship;
 using ShootyTheShape.Ui;
@@ -11,14 +13,25 @@ namespace ShootyTheShape.OnBoard.Panels;
 /// </summary>
 internal sealed class CargoPanel : ItemColumnsPanel
 {
-	public CargoPanel(ShipState ship, UiCanvas canvas, IInputService inputService)
+	public CargoPanel(ShipState ship, UiCanvas canvas, IInputService inputService, NotificationFeed notifications)
 		: base(
 			canvas,
 			inputService,
 			"[Click] Equip / unequip",
-			ItemColumn.ForSlots(ship.Cargo, item => ship.TryEquip(item)),
+			ItemColumn.ForSlots(ship.Cargo, item => Equip(ship, item, notifications)),
 			new ItemColumn(() => "Equipped", () => GetEquipmentRows(ship), row => ship.TryUnequip(ship.Loadout.Slots[row])))
 	{
+	}
+
+	private static void Equip(ShipState ship, ItemInstance item, NotificationFeed notifications)
+	{
+		if (item.Definition.Category == ItemCategory.ShipPart)
+		{
+			notifications.Post("Ship parts are fitted at the Shipyard", Color.Orange);
+			return;
+		}
+
+		ship.TryEquip(item);
 	}
 
 	private static IReadOnlyList<ItemRow> GetEquipmentRows(ShipState ship)

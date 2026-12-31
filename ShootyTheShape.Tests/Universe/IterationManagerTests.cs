@@ -6,6 +6,7 @@ using ShootyTheShape.Items;
 using ShootyTheShape.OnBoard;
 using ShootyTheShape.Runtime;
 using ShootyTheShape.Ship;
+using ShootyTheShape.Ship.Hull;
 using ShootyTheShape.Universe;
 using ShootyTheShape.Universe.Sectors;
 using Xunit;
@@ -22,7 +23,7 @@ public class IterationManagerTests
 	public IterationManagerTests()
 	{
 		var settings = new RogueLikeSettings();
-		_ship = new ShipState(settings, new ShipLoadout(), new ShipInterior());
+		_ship = new ShipState(settings, new ShipLoadout(), new ShipHull(), new ShipInterior());
 		_iterationManager = new IterationManager(
 			settings, _ship, _catalog, Substitute.For<ISectorGenerator>(), _session, new Random(1));
 		_iterationManager.BeginNextIteration();

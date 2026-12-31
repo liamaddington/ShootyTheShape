@@ -21,6 +21,7 @@ public readonly record struct StatModifier(StatType Stat, float Bonus, WeaponNam
 			StatType.WeaponFireRate => "fire rate",
 			StatType.WeaponShotSpeed => "shot speed",
 			StatType.ShipSpeed => "ship speed",
+			StatType.ShipHandling => "handling",
 			_ => Stat.ToString()
 		};
 		string weapon = Weapon switch

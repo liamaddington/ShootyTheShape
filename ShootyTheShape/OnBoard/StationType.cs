@@ -5,5 +5,6 @@ public enum StationType
 	Helm,
 	CargoHold,
 	Decorations,
-	Vault
+	Vault,
+	Shipyard
 }
