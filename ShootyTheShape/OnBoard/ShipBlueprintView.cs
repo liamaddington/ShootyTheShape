@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using System.Linq;
+using ShootyTheShape.Items;
 using ShootyTheShape.Services.Content.Enums;
 using ShootyTheShape.Ship.Hull;
 using ShootyTheShape.Ui;
@@ -7,14 +7,14 @@ using ShootyTheShape.Ui;
 namespace ShootyTheShape.OnBoard;
 
 /// <summary>
-/// Draws the ship as large bricks, and finds which of its slots is being pointed at.
+/// Draws the ship as large bricks with their stat blocks, and finds what is being pointed at.
 /// </summary>
 internal sealed class ShipBlueprintView
 {
-	public const int Size = ShipHull.MaximumSize * BrickSize;
-
 	private const int BrickSize = 26;
 	private const int StudSize = 14;
+	private const int PoweredStudSize = 22;
+	private const float LevelTextScale = .32f;
 
 	private readonly UiCanvas _canvas;
 	private readonly ShipHull _hull;
@@ -34,15 +34,37 @@ internal sealed class ShipBlueprintView
 		return _hull.Slots.FirstOrDefault(slot => GetBounds(slot).Contains(position));
 	}
 
-	/// <param name="previewSlot">A slot to draw a different part in, or null.</param>
-	public void Draw(HullSlot previewSlot = null, ShipPart previewPart = null)
+	/// <returns>The stat block under a point, or null.</returns>
+	public StatBlock GetBlockAt(Vector2 position)
 	{
-		DrawBricks(_hull.Core, 1);
+		return GetSlotAt(position)?.Blocks
+			.FirstOrDefault(placed => GetBounds(placed.Brick).Contains(position))
+			.Block;
+	}
+
+	/// <param name="previewSlot">A slot to draw a different part in, or null.</param>
+	public void Draw(HullSlot previewSlot = null, ItemInstance previewPart = null)
+	{
+		foreach (HullBrick brick in _hull.Core)
+		{
+			DrawPlainBrick(brick);
+		}
 
 		foreach (HullSlot slot in _hull.Slots)
 		{
-			bool isPreview = slot == previewSlot;
-			DrawBricks(isPreview ? slot.Attach(previewPart) : slot.Bricks, isPreview ? .7f : 1);
+			ItemInstance item = slot == previewSlot ? previewPart : slot.Item;
+
+			foreach ((HullBrick brick, StatBlock block) in slot.AttachBlocks(item))
+			{
+				if (block == null)
+				{
+					DrawPlainBrick(brick);
+				}
+				else
+				{
+					DrawStatBlock(brick, block);
+				}
+			}
 		}
 	}
 
@@ -53,20 +75,51 @@ internal sealed class ShipBlueprintView
 		_canvas.Outline(bounds, color * .7f);
 	}
 
-	private void DrawBricks(IEnumerable<HullBrick> bricks, float opacity)
+	private void DrawPlainBrick(HullBrick brick)
 	{
-		foreach (HullBrick brick in bricks)
+		DrawBrick(brick, brick.Color);
+		DrawStud(brick, StudSize, Color.Lerp(brick.Color, Color.White, .35f));
+	}
+
+	private void DrawStatBlock(HullBrick brick, StatBlock block)
+	{
+		Color statColor = block.Stat.ToColor();
+
+		if (block.IsPowered)
 		{
-			Rectangle bounds = ToScreen(new Rectangle(brick.Cell, new Point(1)));
-			_canvas.Fill(bounds, Color.Lerp(brick.Color, Color.Black, .35f) * opacity);
-			_canvas.Fill(new Rectangle(bounds.X, bounds.Y, bounds.Width - 2, bounds.Height - 2), brick.Color * opacity);
-			_canvas.Shape(PlaceholderShape.Circle, bounds.Center.ToVector2(), StudSize, Color.Lerp(brick.Color, Color.White, .35f) * opacity);
+			DrawBrick(brick, Color.White);
+			DrawStud(brick, PoweredStudSize, statColor);
 		}
+		else
+		{
+			DrawBrick(brick, Color.Lerp(brick.Color, Color.Black, .55f));
+			DrawStud(brick, StudSize, Color.Lerp(statColor, Color.Black, .25f));
+		}
+
+		Vector2 centre = GetBounds(brick).Center.ToVector2();
+		_canvas.CentredText(block.Level.ToString(), centre - new Vector2(0, 10), Color.Black, LevelTextScale);
+	}
+
+	private void DrawBrick(HullBrick brick, Color color)
+	{
+		Rectangle bounds = GetBounds(brick);
+		_canvas.Fill(bounds, Color.Lerp(color, Color.Black, .35f));
+		_canvas.Fill(new Rectangle(bounds.X, bounds.Y, bounds.Width - 2, bounds.Height - 2), color);
+	}
+
+	private void DrawStud(HullBrick brick, float size, Color color)
+	{
+		_canvas.Shape(PlaceholderShape.Circle, GetBounds(brick).Center.ToVector2(), size, color);
 	}
 
 	private Rectangle GetBounds(HullSlot slot)
 	{
 		return ToScreen(slot.Area);
+	}
+
+	private Rectangle GetBounds(HullBrick brick)
+	{
+		return ToScreen(new Rectangle(brick.Cell, new Point(1)));
 	}
 
 	private Rectangle ToScreen(Rectangle cells)

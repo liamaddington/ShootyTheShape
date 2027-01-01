@@ -152,10 +152,7 @@ public class PlayerShip : Entity
 			_inputService.Dash(),
 			_inputService.Drift());
 
-		_movement.Update(
-			controls,
-			_shipStats.GetMultiplier(StatType.ShipSpeed),
-			_shipStats.GetMultiplier(StatType.ShipHandling));
+		_movement.Update(controls, ShipPerformance.From(_shipStats));
 		_trail.Update(this, _movement.IsDashing || _movement.IsDrifting);
 
 		Position += Velocity;

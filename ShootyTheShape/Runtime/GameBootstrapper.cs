@@ -123,11 +123,12 @@ public sealed class GameBootstrapper
 		services.AddSingleton<SectorDirector>();
 		services.AddSingleton<SectorRenderer>();
 		services.AddSingleton<LootDirector>();
+		services.AddSingleton<Radar>();
 	}
 
 	private static void AddShip(IServiceCollection services)
 	{
-		services.AddSingleton<IItemCatalog>(new ItemCatalog());
+		services.AddSingleton<IItemCatalog>(serviceProvider => new ItemCatalog(serviceProvider.GetRequiredService<Random>()));
 		services.AddSingleton<LootTable>();
 
 		services.AddSingleton<ShipInterior>();
@@ -149,6 +150,7 @@ public sealed class GameBootstrapper
 		services.AddSingleton<NotificationFeed>();
 		services.AddSingleton<CollapseClockView>();
 		services.AddSingleton<ShipDefencesView>();
+		services.AddSingleton<RadarView>();
 		services.AddSingleton<FlightHud>();
 		services.AddSingleton<ShipInteriorView>();
 		services.AddSingleton<DecorationTool>();

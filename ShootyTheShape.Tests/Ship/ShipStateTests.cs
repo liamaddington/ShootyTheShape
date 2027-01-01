@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using ShootyTheShape.Entities.Player.Weapons.Enums;
@@ -17,7 +18,7 @@ public class ShipStateTests
 {
 	private static readonly Point FloorTile = new Point(1, 3);
 
-	private ItemCatalog _catalog { get; } = new();
+	private ItemCatalog _catalog { get; } = new(new Random(1));
 	private ShipLoadout _loadout { get; } = new();
 	private ShipHull _hull { get; } = new();
 	private ShipInterior _interior { get; }

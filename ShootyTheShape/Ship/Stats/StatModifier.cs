@@ -15,15 +15,6 @@ public readonly record struct StatModifier(StatType Stat, float Bonus, WeaponNam
 
 	public string Describe()
 	{
-		string stat = Stat switch
-		{
-			StatType.WeaponDamage => "damage",
-			StatType.WeaponFireRate => "fire rate",
-			StatType.WeaponShotSpeed => "shot speed",
-			StatType.ShipSpeed => "ship speed",
-			StatType.ShipHandling => "handling",
-			_ => Stat.ToString()
-		};
 		string weapon = Weapon switch
 		{
 			WeaponName.HomingPlasmaBurstCannon => " (Plasma Cannon)",
@@ -32,6 +23,6 @@ public readonly record struct StatModifier(StatType Stat, float Bonus, WeaponNam
 		};
 		string sign = Bonus < 0 ? "-" : "+";
 
-		return $"{sign}{Math.Round(Math.Abs(Bonus) * 100)}% {stat}{weapon}";
+		return $"{sign}{Math.Round(Math.Abs(Bonus) * 100, 1)}% {Stat.GetName()}{weapon}";
 	}
 }

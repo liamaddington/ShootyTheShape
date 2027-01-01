@@ -6,6 +6,7 @@ using ShootyTheShape.Services.Audio;
 using ShootyTheShape.Services.Content;
 using ShootyTheShape.Services.Rendering;
 using ShootyTheShape.Ship;
+using ShootyTheShape.Ship.Stats;
 using ShootyTheShape.Ui;
 
 namespace ShootyTheShape.SpaceFlight;
@@ -17,6 +18,7 @@ internal sealed class LootDirector
 {
 	private readonly LootTable _lootTable;
 	private readonly ShipState _ship;
+	private readonly IShipStats _shipStats;
 	private readonly SectorDirector _sectorDirector;
 	private readonly NotificationFeed _notifications;
 	private readonly IContentService _contentService;
@@ -28,6 +30,7 @@ internal sealed class LootDirector
 	public LootDirector(
 		LootTable lootTable,
 		ShipState ship,
+		IShipStats shipStats,
 		SectorDirector sectorDirector,
 		NotificationFeed notifications,
 		IContentService contentService,
@@ -36,6 +39,7 @@ internal sealed class LootDirector
 	{
 		_lootTable = lootTable;
 		_ship = ship;
+		_shipStats = shipStats;
 		_sectorDirector = sectorDirector;
 		_notifications = notifications;
 		_contentService = contentService;
@@ -68,6 +72,7 @@ internal sealed class LootDirector
 			item.Definition.Rarity.ToColor(),
 			() => _ship.CanStore(item),
 			TryCollect,
+			() => _shipStats.GetMultiplier(StatType.SalvageRange),
 			_contentService,
 			_audioService,
 			_renderService));

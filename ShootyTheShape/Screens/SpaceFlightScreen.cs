@@ -8,6 +8,7 @@ using ShootyTheShape.Runtime;
 using ShootyTheShape.Services.Input;
 using ShootyTheShape.Services.Rendering;
 using ShootyTheShape.Ship;
+using ShootyTheShape.Ship.Stats;
 using ShootyTheShape.SpaceFlight;
 using ShootyTheShape.Ui;
 using ShootyTheShape.Universe;
@@ -29,6 +30,7 @@ internal sealed class SpaceFlightScreen : IGameScreen
 	private readonly SectorRenderer _sectorRenderer;
 	private readonly LootDirector _lootDirector;
 	private readonly ShipState _ship;
+	private readonly IShipStats _shipStats;
 	private readonly FlightHud _hud;
 	private readonly NotificationFeed _notifications;
 	private readonly IInputService _inputService;
@@ -44,6 +46,7 @@ internal sealed class SpaceFlightScreen : IGameScreen
 		SectorRenderer sectorRenderer,
 		LootDirector lootDirector,
 		ShipState ship,
+		IShipStats shipStats,
 		FlightHud hud,
 		NotificationFeed notifications,
 		IInputService inputService,
@@ -56,6 +59,7 @@ internal sealed class SpaceFlightScreen : IGameScreen
 		_sectorRenderer = sectorRenderer;
 		_lootDirector = lootDirector;
 		_ship = ship;
+		_shipStats = shipStats;
 		_hud = hud;
 		_notifications = notifications;
 		_inputService = inputService;
@@ -67,6 +71,7 @@ internal sealed class SpaceFlightScreen : IGameScreen
 	public void Enter()
 	{
 		GameRoot.PlayArea = new OpenPlayArea(() => PlayerShip.Instance.Position, DespawnRange);
+		_renderService.ViewDistance = _shipStats.GetMultiplier(StatType.ViewDistance);
 		_renderService.SnapCameraPosition(PlayerShip.Instance.Position);
 
 		//The transition draws space before it starts updating, so the sector has to be known already

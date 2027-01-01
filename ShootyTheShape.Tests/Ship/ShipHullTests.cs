@@ -16,7 +16,7 @@ namespace ShootyTheShape.Tests.Ship;
 
 public class ShipHullTests
 {
-	private readonly ItemCatalog _catalog = new();
+	private readonly ItemCatalog _catalog = new(new Random(1));
 	private readonly ShipHull _hull = new();
 	private readonly ShipInterior _interior;
 	private readonly ShipState _ship;
@@ -107,18 +107,6 @@ public class ShipHullTests
 		IEnumerable<Point> mirroredPort = GetCells(PortWing).Select(cell => new Point(ShipHull.CoreSize - 1 - cell.X, cell.Y));
 
 		Assert.Equal(mirroredPort.ToHashSet(), GetCells(StarboardWing).ToHashSet());
-	}
-
-	[Fact]
-	public void EachWingAddsItsOwnBonus()
-	{
-		var stats = new ShipStats(new[] { _hull });
-
-		_ship.TryFitPart(AddToShip("razor-wing"), PortWing);
-		Assert.Equal(1.25f, stats.GetMultiplier(StatType.ShipHandling));
-
-		_ship.TryFitPart(AddToShip("razor-wing"), StarboardWing);
-		Assert.Equal(1.5f, stats.GetMultiplier(StatType.ShipHandling));
 	}
 
 	[Fact]

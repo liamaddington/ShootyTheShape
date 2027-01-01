@@ -12,22 +12,25 @@ namespace ShootyTheShape.Entities.Pickups;
 /// </summary>
 public class LootPickup : Entity
 {
-	private const float AttractionRange = 220;
+	private const float BaseAttractionRange = 220;
 	private const float AttractionSpeed = 9;
 	private const float SpinSpeed = .03f;
 
 	private ItemInstance _item { get; }
 	private Func<ItemInstance, bool> _tryCollect { get; }
 	private Func<bool> _canCollect { get; }
+	private Func<float> _getRangeMultiplier { get; }
 
 	/// <param name="canCollect">Whether there is currently room for the item.</param>
 	/// <param name="tryCollect">Gives the item to the player, returning whether they took it.</param>
+	/// <param name="getRangeMultiplier">How much further than usual the player attracts items from.</param>
 	public LootPickup(
 		Vector2 position,
 		ItemInstance item,
 		Color tint,
 		Func<bool> canCollect,
 		Func<ItemInstance, bool> tryCollect,
+		Func<float> getRangeMultiplier,
 		IContentService contentService,
 		IAudioService audioService,
 		IRenderService renderService)
@@ -42,6 +45,7 @@ public class LootPickup : Entity
 		_item = item;
 		_canCollect = canCollect;
 		_tryCollect = tryCollect;
+		_getRangeMultiplier = getRangeMultiplier;
 	}
 
 	public override void Update()
@@ -62,7 +66,7 @@ public class LootPickup : Entity
 		{
 			IsExpired = _tryCollect(_item);
 		}
-		else if (distance < AttractionRange)
+		else if (distance < BaseAttractionRange * _getRangeMultiplier())
 		{
 			Position += toPlayer / distance * AttractionSpeed;
 		}

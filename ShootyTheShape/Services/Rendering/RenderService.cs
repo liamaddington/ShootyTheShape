@@ -16,6 +16,9 @@ public class RenderService : IRenderService
 	private bool _cameraHasBeenInitialized { get; set; }
 
 	public float ScreenZoom { get; set; } = 1;
+	public float ViewDistance { get; set; } = 1;
+
+	private Vector2 ViewSize => _renderTargetSize * ViewDistance;
 
 	public RenderService(Game game,
 		GraphicsDevice graphicsDevice,
@@ -86,7 +89,7 @@ public class RenderService : IRenderService
 	public void DrawWorld(Texture2D texture, Vector2 position, Rectangle? sourceRectangle, Color color, float rotation, Vector2 origin,
 		float scale, SpriteEffects effects, float layerDepth)
 	{
-		Draw(texture, WorldToScreen(position), sourceRectangle, color, rotation, origin, scale, effects, layerDepth);
+		Draw(texture, WorldToScreen(position), sourceRectangle, color, rotation, origin, scale / ViewDistance, effects, layerDepth);
 	}
 
 	public void Draw(Texture2D texture, Vector2 position, Rectangle? sourceRectangle, Color color, float rotation, Vector2 origin,
@@ -103,8 +106,8 @@ public class RenderService : IRenderService
 
 	public void SetCameraPosition(Vector2 worldPosition)
 	{
-		Vector2 halfScreenSize = _renderTargetSize / 2f;
-		Vector2 targetCameraPosition = GameRoot.PlayArea.Clamp(worldPosition, halfScreenSize);
+		Vector2 halfViewSize = ViewSize / 2f;
+		Vector2 targetCameraPosition = GameRoot.PlayArea.Clamp(worldPosition, halfViewSize);
 
 		if (!_cameraHasBeenInitialized)
 		{
@@ -114,7 +117,7 @@ public class RenderService : IRenderService
 		}
 
 		_cameraPosition = Vector2.Lerp(_cameraPosition, targetCameraPosition, CameraFollowSmoothing);
-		_cameraPosition = GameRoot.PlayArea.Clamp(_cameraPosition, halfScreenSize);
+		_cameraPosition = GameRoot.PlayArea.Clamp(_cameraPosition, halfViewSize);
 	}
 
 	public void SnapCameraPosition(Vector2 worldPosition)
@@ -124,8 +127,8 @@ public class RenderService : IRenderService
 	}
 
 	public Rectangle VisibleWorldBounds => new Rectangle(
-		(_cameraPosition - (_renderTargetSize / 2f)).ToPoint(),
-		_renderTargetSize.ToPoint());
+		(_cameraPosition - (ViewSize / 2f)).ToPoint(),
+		ViewSize.ToPoint());
 
 	public void FillRectangle(Rectangle rectangle, Color color)
 	{
@@ -152,7 +155,7 @@ public class RenderService : IRenderService
 
 	public Vector2 ScreenToWorld(Vector2 screenPosition)
 	{
-		return screenPosition + _cameraPosition - (_renderTargetSize / 2f);
+		return (screenPosition - _renderTargetSize / 2f) * ViewDistance + _cameraPosition;
 	}
 
 	//TODO Find way to use this rather than calculating inside the InputService method
@@ -174,11 +177,14 @@ public class RenderService : IRenderService
 
 	private Rectangle WorldToScreen(Rectangle worldRectangle)
 	{
-		return new Rectangle(WorldToScreen(worldRectangle.Location.ToVector2()).ToPoint(), worldRectangle.Size);
+		//Both corners are converted so that rectangles which touch in the world still do when scaled
+		Point topLeft = WorldToScreen(worldRectangle.Location.ToVector2()).ToPoint();
+		Point bottomRight = WorldToScreen(new Vector2(worldRectangle.Right, worldRectangle.Bottom)).ToPoint();
+		return new Rectangle(topLeft, bottomRight - topLeft);
 	}
 
 	private Vector2 WorldToScreen(Vector2 worldPosition)
 	{
-		return worldPosition - _cameraPosition + (_renderTargetSize / 2f);
+		return (worldPosition - _cameraPosition) / ViewDistance + _renderTargetSize / 2f;
 	}
 }

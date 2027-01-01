@@ -24,6 +24,9 @@ public sealed class ItemDefinition
 	/// <summary>What this item looks like on the ship. Only used by <see cref="ItemCategory.ShipPart"/>.</summary>
 	public ShipPart Part { get; init; }
 
+	/// <summary>The stat a ship part's blocks are most likely to have.</summary>
+	public StatType? FavouredStat { get; init; }
+
 	public IReadOnlyList<StatModifier> Modifiers { get; init; } = Array.Empty<StatModifier>();
 
 	/// <summary>The hull health restored by using this up. Only used by <see cref="ItemCategory.Repair"/>.</summary>

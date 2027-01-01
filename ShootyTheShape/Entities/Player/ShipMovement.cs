@@ -53,10 +53,10 @@ internal sealed class ShipMovement
 		_ship = ship;
 	}
 
-	public void Update(ShipControls controls, float speedMultiplier, float handlingMultiplier = 1)
+	public void Update(ShipControls controls, ShipPerformance performance)
 	{
 		IsDrifting = controls.DriftHeld;
-		Steer(controls.Steering * handlingMultiplier);
+		Steer(controls.Steering * performance.Handling);
 
 		if (_dashCooldownRemaining > 0)
 		{
@@ -69,15 +69,15 @@ internal sealed class ShipMovement
 
 		if (IsDashing)
 		{
-			Dash(speedMultiplier);
+			Dash(performance);
 		}
 		else if (IsDrifting)
 		{
-			Drift(controls.Throttle, speedMultiplier);
+			Drift(controls.Throttle, performance);
 		}
 		else
 		{
-			Drive(controls.Throttle, speedMultiplier);
+			Drive(controls.Throttle, performance);
 		}
 	}
 
@@ -109,21 +109,21 @@ internal sealed class ShipMovement
 		_dashCooldownRemaining = DashCooldownFrames;
 	}
 
-	private void Dash(float speedMultiplier)
+	private void Dash(ShipPerformance performance)
 	{
 		--_dashFramesRemaining;
-		_ship.Velocity = _dashDirection * DashSpeed * speedMultiplier;
-		SplitMomentum(speedMultiplier);
+		_ship.Velocity = _dashDirection * DashSpeed * performance.Speed;
+		SplitMomentum(performance);
 	}
 
-	private void Drift(float throttle, float speedMultiplier)
+	private void Drift(float throttle, ShipPerformance performance)
 	{
 		//Only top speed can be coasted at, otherwise a dash could be held on to by drifting
-		float topSpeed = MaximumForwardSpeed * speedMultiplier;
+		float topSpeed = MaximumForwardSpeed * performance.Speed;
 		float previousSpeed = _ship.Velocity.Length();
 		float speedLimit = previousSpeed > topSpeed ? MathHelper.Lerp(previousSpeed, topSpeed, Grip) : topSpeed;
 
-		_ship.Velocity += _ship.Orientation.ToDirection() * GetAcceleration(throttle) * DriftThrottleMultiplier;
+		_ship.Velocity += _ship.Orientation.ToDirection() * GetAcceleration(throttle) * performance.Acceleration * DriftThrottleMultiplier;
 		_ship.Velocity *= 1 - DriftResistance;
 
 		float speed = _ship.Velocity.Length();
@@ -133,12 +133,12 @@ internal sealed class ShipMovement
 			_ship.Velocity *= speedLimit / speed;
 		}
 
-		SplitMomentum(speedMultiplier);
+		SplitMomentum(performance);
 	}
 
-	private void Drive(float throttle, float speedMultiplier)
+	private void Drive(float throttle, ShipPerformance performance)
 	{
-		ApplyThrottle(throttle, speedMultiplier);
+		ApplyThrottle(throttle, performance);
 		_slide *= 1 - Grip;
 
 		if (_slide.LengthSquared() < 0.0001f)
@@ -153,20 +153,26 @@ internal sealed class ShipMovement
 	/// Hands as much of the current velocity to the engines as they could produce themselves and leaves the
 	/// rest as a slide, so that going back to normal flight doesn't change the velocity suddenly.
 	/// </summary>
-	private void SplitMomentum(float speedMultiplier)
+	private void SplitMomentum(ShipPerformance performance)
 	{
 		Vector2 forward = _ship.Orientation.ToDirection();
-		_engineSpeed = ClampEngineSpeed(Vector2.Dot(_ship.Velocity, forward), speedMultiplier);
+		_engineSpeed = ClampEngineSpeed(Vector2.Dot(_ship.Velocity, forward), performance);
 		_slide = _ship.Velocity - forward * _engineSpeed;
 	}
 
-	private void ApplyThrottle(float throttle, float speedMultiplier)
+	private void ApplyThrottle(float throttle, ShipPerformance performance)
 	{
-		_engineSpeed = throttle == 0
-			? MathHelper.Lerp(_engineSpeed, 0, RollingResistance)
-			: _engineSpeed + GetAcceleration(throttle);
+		if (throttle == 0)
+		{
+			_engineSpeed = MathHelper.Lerp(_engineSpeed, 0, Math.Min(RollingResistance * performance.Deceleration, 1));
+		}
+		else
+		{
+			bool isBraking = throttle * _engineSpeed < 0;
+			_engineSpeed += GetAcceleration(throttle) * (isBraking ? performance.Deceleration : performance.Acceleration);
+		}
 
-		_engineSpeed = ClampEngineSpeed(_engineSpeed, speedMultiplier);
+		_engineSpeed = ClampEngineSpeed(_engineSpeed, performance);
 
 		if (Math.Abs(_engineSpeed) < 0.01f)
 		{
@@ -179,8 +185,8 @@ internal sealed class ShipMovement
 		return throttle * (throttle > 0 ? ForwardAcceleration : ReverseAcceleration);
 	}
 
-	private static float ClampEngineSpeed(float speed, float speedMultiplier)
+	private static float ClampEngineSpeed(float speed, ShipPerformance performance)
 	{
-		return MathHelper.Clamp(speed, -MaximumReverseSpeed * speedMultiplier, MaximumForwardSpeed * speedMultiplier);
+		return MathHelper.Clamp(speed, -MaximumReverseSpeed * performance.Speed, MaximumForwardSpeed * performance.Speed);
 	}
 }

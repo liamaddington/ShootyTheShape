@@ -27,6 +27,7 @@ internal sealed class FlightHud : IHud
 	private readonly ShipState _ship;
 	private readonly CollapseClockView _clockView;
 	private readonly ShipDefencesView _defencesView;
+	private readonly RadarView _radarView;
 
 	public SpriteFont Font { get; set; }
 	public float FontScale { get; set; } = UiCanvas.NormalText;
@@ -39,6 +40,7 @@ internal sealed class FlightHud : IHud
 		ShipState ship,
 		CollapseClockView clockView,
 		ShipDefencesView defencesView,
+		RadarView radarView,
 		IContentService contentService)
 	{
 		_canvas = canvas;
@@ -47,6 +49,7 @@ internal sealed class FlightHud : IHud
 		_ship = ship;
 		_clockView = clockView;
 		_defencesView = defencesView;
+		_radarView = radarView;
 		Font = contentService.GetFont(FontStyles.Default);
 	}
 
@@ -61,6 +64,7 @@ internal sealed class FlightHud : IHud
 		DrawSectorDetails();
 		DrawShipDetails();
 		DrawMap();
+		_radarView.Draw();
 
 		string controls = GameRoot.DebugModeStats
 			? "[Shift] Dash   [Space] Drift   [Tab] Board ship   Debug: [F9] Skip to collapse   [F10] Spawn loot"

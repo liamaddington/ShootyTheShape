@@ -129,11 +129,33 @@ public class ShipMovementTests
 		Assert.Equal(1, _movement.DashCharge);
 	}
 
+	[Fact]
+	public void AccelerationAndBrakingAreSeparate()
+	{
+		var quickStart = ShipPerformance.Standard with { Acceleration = 2 };
+		var quickStop = ShipPerformance.Standard with { Deceleration = 2 };
+
+		_movement.Update(Forward, quickStart);
+		Assert.Equal(.5f, _ship.Velocity.X, 3);
+
+		_movement.Update(Forward, quickStop);
+		Assert.Equal(.75f, _ship.Velocity.X, 3);
+
+		Run(Forward, 60);
+		_movement.Update(Forward with { Throttle = -1 }, quickStop);
+		Assert.Equal(TopSpeed - .7f, _ship.Velocity.X, 3);
+
+		_movement.Reset();
+		Run(Forward, 60);
+		_movement.Update(default, quickStop);
+		Assert.Equal(TopSpeed * .92f, _ship.Velocity.X, 3);
+	}
+
 	private void Run(ShipControls controls, int frames)
 	{
 		for (int i = 0; i < frames; i++)
 		{
-			_movement.Update(controls, 1);
+			_movement.Update(controls, ShipPerformance.Standard);
 		}
 	}
 

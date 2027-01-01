@@ -6,5 +6,10 @@ public enum StatType
 	WeaponFireRate,
 	WeaponShotSpeed,
 	ShipSpeed,
-	ShipHandling
+	ShipHandling,
+	ShipAcceleration,
+	ShipDeceleration,
+	RadarRange,
+	ViewDistance,
+	SalvageRange
 }

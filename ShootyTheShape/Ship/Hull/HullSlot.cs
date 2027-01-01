@@ -43,6 +43,9 @@ public sealed class HullSlot
 	/// <summary>The bricks of the current part, where they are on the ship.</summary>
 	public IEnumerable<HullBrick> Bricks => Attach(Part);
 
+	/// <summary>The bricks of the current part with their stat blocks, which are null on the standard part.</summary>
+	public IEnumerable<(HullBrick Brick, StatBlock Block)> Blocks => AttachBlocks(Item);
+
 	public HullSlot(string name, HullSide side, HullSegment segment)
 	{
 		Name = name;
@@ -71,6 +74,13 @@ public sealed class HullSlot
 		};
 
 		return part.Bricks.Select(brick => brick with { Cell = origin + Flip(brick.Cell, part) });
+	}
+
+	/// <summary>Where an item's bricks and stat blocks end up when attached here. Null attaches the standard part.</summary>
+	public IEnumerable<(HullBrick Brick, StatBlock Block)> AttachBlocks(ItemInstance item)
+	{
+		ShipPart part = item?.Definition.Part ?? StandardParts.Get(Segment);
+		return Attach(part).Select((brick, i) => (brick, i < item?.Blocks.Count ? item.Blocks[i] : null));
 	}
 
 	private Point Flip(Point cell, ShipPart part)

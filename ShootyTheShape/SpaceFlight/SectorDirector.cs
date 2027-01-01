@@ -20,7 +20,7 @@ internal sealed class SectorDirector
 	private const float HitPointsPerDangerLevel = .25f;
 
 	//Enemies this close are likely on screen, so they carry on chasing the player into the next sector
-	private const float PursuitRange = 1300;
+	private const float PursuitRange = 1600;
 
 	private readonly IterationManager _iterationManager;
 	private readonly ISpawnService _spawnService;

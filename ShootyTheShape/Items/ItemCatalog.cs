@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ShootyTheShape.Entities.Player.Weapons.Enums;
@@ -16,21 +17,24 @@ public sealed class ItemCatalog : IItemCatalog
 	public const string PottedFern = "potted-fern";
 
 	private readonly Dictionary<string, ItemDefinition> _definitions;
+	private readonly StatBlockRoller _blockRoller;
 
 	public IReadOnlyCollection<ItemDefinition> Definitions => _definitions.Values;
 
-	public ItemCatalog() : this(CreateDefaultDefinitions())
+	public ItemCatalog(Random random) : this(CreateDefaultDefinitions(), random)
 	{
 	}
 
-	public ItemCatalog(IEnumerable<ItemDefinition> definitions)
+	public ItemCatalog(IEnumerable<ItemDefinition> definitions, Random random)
 	{
+		_blockRoller = new StatBlockRoller(random);
 		_definitions = definitions.ToDictionary(definition => definition.Id);
 	}
 
 	public ItemInstance Create(string itemId)
 	{
-		return new ItemInstance(_definitions[itemId]);
+		ItemDefinition definition = _definitions[itemId];
+		return new ItemInstance(definition, _blockRoller.Roll(definition));
 	}
 
 	private static IEnumerable<ItemDefinition> CreateDefaultDefinitions()
@@ -44,15 +48,12 @@ public sealed class ItemCatalog : IItemCatalog
 		{
 			Id = "needle-cockpit",
 			Name = "Needle Cockpit",
-			Description = "All nose. Shots leave it in a hurry.",
+			Description = "All nose, and it can smell trouble from sectors away.",
 			Category = ItemCategory.ShipPart,
 			Rarity = ItemRarity.Common,
 			Shape = PlaceholderShape.Brick,
 			Tint = new Color(214, 186, 110),
-			Modifiers = new[]
-			{
-				new StatModifier(StatType.WeaponShotSpeed, .25f)
-			},
+			FavouredStat = StatType.RadarRange,
 			Part = new ShipPart(
 				HullSegment.Cockpit,
 				new Color(214, 186, 110),
@@ -68,18 +69,14 @@ public sealed class ItemCatalog : IItemCatalog
 
 		yield return new ItemDefinition
 		{
-			Id = "gunner-cockpit",
-			Name = "Gunner Cockpit",
-			Description = "More triggers than windows.",
+			Id = "salvager-cockpit",
+			Name = "Salvager Cockpit",
+			Description = "Two big claws. Grabs first, asks later.",
 			Category = ItemCategory.ShipPart,
 			Rarity = ItemRarity.Uncommon,
 			Shape = PlaceholderShape.Brick,
 			Tint = new Color(150, 120, 90),
-			Modifiers = new[]
-			{
-				new StatModifier(StatType.WeaponFireRate, .3f),
-				new StatModifier(StatType.ShipSpeed, -.1f)
-			},
+			FavouredStat = StatType.SalvageRange,
 			Part = new ShipPart(
 				HullSegment.Cockpit,
 				new Color(150, 120, 90),
@@ -94,15 +91,12 @@ public sealed class ItemCatalog : IItemCatalog
 		{
 			Id = "command-canopy",
 			Name = "Command Canopy",
-			Description = "You can see exactly where to hit them.",
+			Description = "Mostly window. You can see exactly what is about to happen.",
 			Category = ItemCategory.ShipPart,
 			Rarity = ItemRarity.Rare,
 			Shape = PlaceholderShape.Brick,
 			Tint = new Color(120, 90, 170),
-			Modifiers = new[]
-			{
-				new StatModifier(StatType.WeaponDamage, .3f)
-			},
+			FavouredStat = StatType.ViewDistance,
 			Part = new ShipPart(
 				HullSegment.Cockpit,
 				new Color(120, 90, 170),
@@ -123,11 +117,7 @@ public sealed class ItemCatalog : IItemCatalog
 			Rarity = ItemRarity.Common,
 			Shape = PlaceholderShape.Brick,
 			Tint = new Color(110, 170, 130),
-			Modifiers = new[]
-			{
-				new StatModifier(StatType.ShipHandling, .1f),
-				new StatModifier(StatType.ShipSpeed, .05f)
-			},
+			FavouredStat = StatType.ShipHandling,
 			Part = new ShipPart(
 				HullSegment.Wing,
 				new Color(110, 170, 130),
@@ -152,11 +142,7 @@ public sealed class ItemCatalog : IItemCatalog
 			Rarity = ItemRarity.Uncommon,
 			Shape = PlaceholderShape.Brick,
 			Tint = new Color(170, 90, 80),
-			Modifiers = new[]
-			{
-				new StatModifier(StatType.WeaponDamage, .2f),
-				new StatModifier(StatType.ShipHandling, -.05f)
-			},
+			FavouredStat = StatType.WeaponDamage,
 			Part = new ShipPart(
 				HullSegment.Wing,
 				new Color(170, 90, 80),
@@ -179,10 +165,7 @@ public sealed class ItemCatalog : IItemCatalog
 			Rarity = ItemRarity.Rare,
 			Shape = PlaceholderShape.Brick,
 			Tint = new Color(70, 78, 100),
-			Modifiers = new[]
-			{
-				new StatModifier(StatType.ShipHandling, .25f)
-			},
+			FavouredStat = StatType.WeaponFireRate,
 			Part = new ShipPart(
 				HullSegment.Wing,
 				new Color(70, 78, 100),
@@ -207,10 +190,7 @@ public sealed class ItemCatalog : IItemCatalog
 			Rarity = ItemRarity.Common,
 			Shape = PlaceholderShape.Brick,
 			Tint = new Color(200, 140, 80),
-			Modifiers = new[]
-			{
-				new StatModifier(StatType.ShipSpeed, .15f)
-			},
+			FavouredStat = StatType.ShipSpeed,
 			Part = new ShipPart(
 				HullSegment.EngineBay,
 				new Color(200, 140, 80),
@@ -225,16 +205,12 @@ public sealed class ItemCatalog : IItemCatalog
 		{
 			Id = "freight-engine",
 			Name = "Freight Engine",
-			Description = "Built to haul moons. Corners are optional.",
+			Description = "Built to stop moons, which are heavier than you.",
 			Category = ItemCategory.ShipPart,
 			Rarity = ItemRarity.Uncommon,
 			Shape = PlaceholderShape.Brick,
 			Tint = new Color(140, 130, 60),
-			Modifiers = new[]
-			{
-				new StatModifier(StatType.ShipSpeed, .35f),
-				new StatModifier(StatType.ShipHandling, -.15f)
-			},
+			FavouredStat = StatType.ShipDeceleration,
 			Part = new ShipPart(
 				HullSegment.EngineBay,
 				new Color(140, 130, 60),
@@ -255,11 +231,7 @@ public sealed class ItemCatalog : IItemCatalog
 			Rarity = ItemRarity.Rare,
 			Shape = PlaceholderShape.Brick,
 			Tint = new Color(80, 150, 170),
-			Modifiers = new[]
-			{
-				new StatModifier(StatType.ShipSpeed, .2f),
-				new StatModifier(StatType.ShipHandling, .2f)
-			},
+			FavouredStat = StatType.ShipAcceleration,
 			Part = new ShipPart(
 				HullSegment.EngineBay,
 				new Color(80, 150, 170),

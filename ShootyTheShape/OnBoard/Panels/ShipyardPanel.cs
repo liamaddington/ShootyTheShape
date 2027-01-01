@@ -10,7 +10,8 @@ using ShootyTheShape.Ui;
 namespace ShootyTheShape.OnBoard.Panels;
 
 /// <summary>
-/// Builds the ship by picking up parts from the cargo hold and attaching them to the core.
+/// Builds the ship by picking up parts from the cargo hold and attaching them to the core, then choosing which of
+/// their stat blocks the core powers.
 /// </summary>
 internal sealed class ShipyardPanel : IShipPanel
 {
@@ -26,6 +27,7 @@ internal sealed class ShipyardPanel : IShipPanel
 	private readonly ItemListView _slotsView;
 	private readonly ShipBlueprintView _blueprintView;
 	private readonly ItemDetailsView _detailsView;
+	private readonly CorePowerView _corePowerView;
 
 	private ItemInstance heldPart;
 
@@ -45,6 +47,7 @@ internal sealed class ShipyardPanel : IShipPanel
 		_blueprintView = new ShipBlueprintView(canvas, ship.Hull, new Point(Bounds.Left + 575, top));
 		_slotsView = new ItemListView(canvas, new Rectangle(Bounds.Right - Padding - 480, top, 480, 620));
 		_detailsView = new ItemDetailsView(canvas);
+		_corePowerView = new CorePowerView(canvas, ship.Hull, new Rectangle(Bounds.Right - Padding - 480, top + 256, 480, 380));
 	}
 
 	public void Open()
@@ -56,24 +59,11 @@ internal sealed class ShipyardPanel : IShipPanel
 	{
 		if (_inputService.SecondaryFirePressed())
 		{
-			heldPart = null;
+			PutDownOrRemovePart();
 		}
-
-		if (!_inputService.PrimaryFirePressed())
+		else if (_inputService.PrimaryFirePressed())
 		{
-			return;
-		}
-
-		ItemInstance clickedPart = GetHoveredPart();
-		HullSlot clickedSlot = GetHoveredSlot();
-
-		if (clickedPart != null)
-		{
-			heldPart = clickedPart;
-		}
-		else if (clickedSlot != null)
-		{
-			ClickSlot(clickedSlot);
+			Click();
 		}
 	}
 
@@ -89,34 +79,91 @@ internal sealed class ShipyardPanel : IShipPanel
 		DrawParts(hoveredPart);
 		DrawBlueprint(hoveredSlot);
 		DrawSlots(hoveredSlot);
+		_corePowerView.Draw();
 		DrawFooter(hoveredPart, hoveredSlot);
 	}
 
-	private void ClickSlot(HullSlot slot)
+	private void PutDownOrRemovePart()
 	{
-		int storedDecorations = _ship.Decorations.Items.Count;
-		ChangePart(slot);
-		int returnedDecorations = _ship.Decorations.Items.Count - storedDecorations;
+		HullSlot slot = GetHoveredSlot();
 
-		if (returnedDecorations > 0)
+		if (heldPart != null)
 		{
-			_notifications.Post($"Decorations returned to storage: {returnedDecorations}", Color.White);
+			heldPart = null;
+		}
+		else if (slot != null && !slot.IsStandard)
+		{
+			RemovePart(slot);
 		}
 	}
 
-	private void ChangePart(HullSlot slot)
+	private void Click()
 	{
-		if (heldPart != null)
+		ItemInstance part = GetHoveredPart();
+		HullSlot slot = GetHoveredSlot();
+
+		if (part != null)
 		{
-			if (_ship.TryFitPart(heldPart, slot))
-			{
-				heldPart = null;
-			}
+			heldPart = part;
 		}
-		else if (!slot.IsStandard && !_ship.TryRemovePart(slot))
+		else if (heldPart != null && slot != null)
+		{
+			FitHeldPart(slot);
+		}
+		else if (heldPart == null && GetHoveredBlock() is StatBlock block)
+		{
+			TogglePower(block, slot.Segment);
+		}
+	}
+
+	private void TogglePower(StatBlock block, HullSegment segment)
+	{
+		if (!_ship.Hull.TryTogglePower(block, segment))
+		{
+			_notifications.Post(
+				$"The core can only power {_ship.Hull.GetCapacity(segment)} blocks for the {segment.GetPartitionName()}",
+				Color.Orange);
+		}
+	}
+
+	private void FitHeldPart(HullSlot slot)
+	{
+		int storedDecorations = _ship.Decorations.Items.Count;
+
+		if (_ship.TryFitPart(heldPart, slot))
+		{
+			heldPart = null;
+			ReportReturnedDecorations(storedDecorations);
+		}
+	}
+
+	private void RemovePart(HullSlot slot)
+	{
+		int storedDecorations = _ship.Decorations.Items.Count;
+
+		if (_ship.TryRemovePart(slot))
+		{
+			ReportReturnedDecorations(storedDecorations);
+		}
+		else
 		{
 			_notifications.Post("Cargo hold full", Color.Orange);
 		}
+	}
+
+	private void ReportReturnedDecorations(int previouslyStored)
+	{
+		int returned = _ship.Decorations.Items.Count - previouslyStored;
+
+		if (returned > 0)
+		{
+			_notifications.Post($"Decorations returned to storage: {returned}", Color.White);
+		}
+	}
+
+	private StatBlock GetHoveredBlock()
+	{
+		return _blueprintView.GetBlockAt(_inputService.MousePosition);
 	}
 
 	private ItemInstance GetHoveredPart()
@@ -162,7 +209,7 @@ internal sealed class ShipyardPanel : IShipPanel
 		}
 
 		HullSlot previewSlot = hoveredSlot != null && hoveredSlot.Accepts(heldPart) ? hoveredSlot : null;
-		_blueprintView.Draw(previewSlot, heldPart.Definition.Part);
+		_blueprintView.Draw(previewSlot, heldPart);
 
 		foreach (HullSlot slot in _ship.Hull.Slots.Where(slot => slot.Accepts(heldPart)))
 		{
@@ -183,20 +230,33 @@ internal sealed class ShipyardPanel : IShipPanel
 	private void DrawFooter(ItemInstance hoveredPart, HullSlot hoveredSlot)
 	{
 		var position = new Vector2(Bounds.Left + Padding, Bounds.Bottom - 150);
+		StatBlock block = heldPart == null ? GetHoveredBlock() : null;
 		ItemInstance item = hoveredPart ?? heldPart ?? hoveredSlot?.Item;
 
-		if (item != null)
+		if (block != null)
+		{
+			DrawBlockDetails(block, position);
+		}
+		else if (item != null)
 		{
 			_detailsView.Draw(item, position);
 		}
 		else if (hoveredSlot != null)
 		{
-			_canvas.Text("A standard part. Dependable, but it does nothing special.", position, Color.White);
+			_canvas.Text("A standard part. Dependable, but it has no stat blocks.", position, Color.White);
 		}
 
 		string hint = heldPart == null
-			? "[Click] Pick up a part, or take one off the ship"
+			? "[Click] Pick up a part, or switch a block on or off   [Right click] Take a part off"
 			: "[Click] Attach to a highlighted side   [Right click] Put down";
 		_canvas.Text($"{hint}   [E] Close", new Vector2(position.X, Bounds.Bottom - 55), Color.Gray, UiCanvas.SmallText);
+	}
+
+	private void DrawBlockDetails(StatBlock block, Vector2 position)
+	{
+		string state = block.IsPowered ? "Powered by the core" : "Not powered, so it has no effect";
+
+		_canvas.Text($"Level {block.Level} block: {block.Modifier.Describe()}", position, block.Stat.ToColor());
+		_canvas.Text(state, position + new Vector2(0, 38), Color.LightGray, UiCanvas.SmallText);
 	}
 }

@@ -7,6 +7,9 @@ public interface IRenderService
 	/// <summary>Magnifies the finished frame around the middle of the screen, where 1 is normal.</summary>
 	float ScreenZoom { get; set; }
 
+	/// <summary>How much more of the world fits on the screen, where 1 is normal.</summary>
+	float ViewDistance { get; set; }
+
 	void StartRenderer();
 
 	void StopRenderer();

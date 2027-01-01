@@ -55,7 +55,7 @@ public sealed class LootTable
 
 			if (roll < 0)
 			{
-				return new ItemInstance(candidate);
+				return _catalog.Create(candidate.Id);
 			}
 		}
 

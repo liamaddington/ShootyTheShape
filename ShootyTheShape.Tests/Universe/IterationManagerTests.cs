@@ -15,7 +15,7 @@ namespace ShootyTheShape.Tests.Universe;
 
 public class IterationManagerTests
 {
-	private ItemCatalog _catalog { get; } = new();
+	private ItemCatalog _catalog { get; } = new(new Random(1));
 	private GameSession _session { get; } = new();
 	private ShipState _ship { get; }
 	private IterationManager _iterationManager { get; }
