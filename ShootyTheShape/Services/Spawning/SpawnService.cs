@@ -83,6 +83,7 @@ internal class SpawnService : ISpawnService
 		if (enemy != null)
 		{
 			enemy.HitPoints *= HitPointMultiplier;
+			enemy.WarpInFacing(PlayerShip.Instance.Position);
 		}
 	}
 

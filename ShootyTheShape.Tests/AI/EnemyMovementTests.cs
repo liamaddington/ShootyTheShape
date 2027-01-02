@@ -102,7 +102,7 @@ public class EnemyMovementTests : IDisposable
 			new DashAttackConfig { DashSpeed = 20, WindUpFrames = 3, DashFrames = 4, DriftFrames = 5, CooldownFrames = 2 });
 	}
 
-	//A new enemy doesn't run its own behaviours for the first 60 frames, so they are run by hand
+	//The behaviours aren't given to the enemy, so they are run by hand
 	private List<EnemyMotion> Run(Behaviour behaviour, int frames)
 	{
 		var motions = new List<EnemyMotion>();

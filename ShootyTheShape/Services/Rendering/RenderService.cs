@@ -92,6 +92,12 @@ public class RenderService : IRenderService
 		Draw(texture, WorldToScreen(position), sourceRectangle, color, rotation, origin, scale / ViewDistance, effects, layerDepth);
 	}
 
+	public void DrawWorld(Texture2D texture, Vector2 position, Rectangle? sourceRectangle, Color color, float rotation, Vector2 origin,
+		Vector2 scale, SpriteEffects effects, float layerDepth)
+	{
+		_spriteBatch.Draw(texture, WorldToScreen(position), sourceRectangle, color, rotation, origin, scale / ViewDistance, effects, layerDepth);
+	}
+
 	public void Draw(Texture2D texture, Vector2 position, Rectangle? sourceRectangle, Color color, float rotation, Vector2 origin,
 		float scale, SpriteEffects effects, float layerDepth)
 	{

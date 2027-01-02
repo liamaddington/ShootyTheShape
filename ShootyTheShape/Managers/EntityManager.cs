@@ -189,7 +189,7 @@ public class EntityManager
 		{
 			for (var j = 0; j < BulletCount; j++)
 			{
-				if (IsColliding(allEnemies[i], allUnfriendlyBullets[j]))
+				if (allEnemies[i].IsActive && IsColliding(allEnemies[i], allUnfriendlyBullets[j]))
 				{
 					allEnemies[i].WasShot(allUnfriendlyBullets[j]);
 					allUnfriendlyBullets[j].IsExpired = true;
@@ -204,7 +204,7 @@ public class EntityManager
 		{
 			for (var j = 0; j < BulletCount; j++)
 			{
-				if (IsColliding(bosses[i], allUnfriendlyBullets[j]))
+				if (bosses[i].IsActive && IsColliding(bosses[i], allUnfriendlyBullets[j]))
 				{
 					bosses[i].WasShot(allUnfriendlyBullets[j]);
 					allUnfriendlyBullets[j].IsExpired = true;
@@ -219,7 +219,7 @@ public class EntityManager
 		{
 			for (var j = i + 1; j < EnemyCount; j++)
 			{
-				if (IsColliding(allEnemies[i], allEnemies[j]))
+				if (allEnemies[i].IsActive && allEnemies[j].IsActive && IsColliding(allEnemies[i], allEnemies[j]))
 				{
 					allEnemies[i].MoveAwayFromCollidingEnemy(allEnemies[j]);
 					allEnemies[j].MoveAwayFromCollidingEnemy(allEnemies[i]);

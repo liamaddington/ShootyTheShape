@@ -15,7 +15,7 @@ public class ArtificialIntelligence
 
 	public void RunAllBehaviours()
 	{
-		if (PlayerShip.Instance.IsDead)
+		if (Behaviours.Count == 0 || PlayerShip.Instance.IsDead)
 		{
 			return;
 		}

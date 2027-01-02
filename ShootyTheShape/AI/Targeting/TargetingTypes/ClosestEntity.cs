@@ -103,6 +103,11 @@ internal class ClosestEntity : ITargeting
 
 			foreach (var matrixObject in DistanceMatrixStore.Values)
 			{
+				if (matrixObject.EntityToTarget is Enemy { IsActive: false })
+				{
+					continue;
+				}
+
 				if (closestDistanceObject == null || closestDistanceObject.MeasuredDistance > matrixObject.MeasuredDistance)
 				{
 					closestDistanceObject = matrixObject;
@@ -119,6 +124,10 @@ internal class ClosestEntity : ITargeting
 				{
 					HostEntity.AimDirection = VectorDistance.ToAngle();
 				}
+			}
+			else
+			{
+				VectorDistance = Vector2.Zero;
 			}
 		}
 		else

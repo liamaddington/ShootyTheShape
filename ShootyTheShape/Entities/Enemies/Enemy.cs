@@ -24,8 +24,10 @@ public class Enemy : Entity
 	public static Random rand = new Random();
 
 	public EnemyName Name { get; set; }
-	private int timeUntilStart = 60;
-	public bool IsActive { get { return timeUntilStart <= 0; } }
+
+	/// <summary>Whether it has finished arriving, as it can neither act nor be touched before then.</summary>
+	public bool IsActive { get { return _warpIn.HasArrived; } }
+
 	public int PointValue { get; }
 	public float HitPoints = 1;
 
@@ -36,29 +38,33 @@ public class Enemy : Entity
 	public EnemyMotion Motion { get; set; } = EnemyMotion.Flying;
 
 	private readonly MotionTrail _trail = new MotionTrail();
+	private readonly WarpIn _warpIn = new WarpIn();
 
 	public Enemy(Vector2 position, IContentService contentService, IAudioService audioService, IRenderService renderService)
 		: base(contentService, audioService, renderService)
 	{
 		Position = position;
-		color = Color.Transparent;
 		PointValue = 1;
 		IsBoss = false;
 	}
 
+	/// <summary>Makes the enemy arrive through a rift in space, rather than already being there.</summary>
+	public void WarpInFacing(Vector2 target)
+	{
+		Orientation = (target - Position).ToAngle();
+		_warpIn.Start(Position, Orientation);
+	}
+
 	public override void Update()
 	{
-		if (timeUntilStart <= 0)
+		_warpIn.Update();
+
+		if (!IsActive)
 		{
-			RunAllBehaviours();
-			color = Color.White;
-		}
-		else
-		{
-			timeUntilStart--;
-			color = Color.White * (1 - timeUntilStart / 60f);
+			return;
 		}
 
+		RunAllBehaviours();
 		Position += Velocity;
 		UpdateOrientation();
 		_trail.Update(this, IsLeavingTrail());
@@ -69,6 +75,14 @@ public class Enemy : Entity
 
 	public override void Draw()
 	{
+		_warpIn.DrawRift(renderService, contentService, Math.Max(Size.X, Size.Y) * scale);
+
+		if (!IsActive)
+		{
+			_warpIn.DrawEmerging(renderService, texture, scale);
+			return;
+		}
+
 		_trail.Draw(DrawAfterImage);
 
 		if (Motion == EnemyMotion.WindingUp)
