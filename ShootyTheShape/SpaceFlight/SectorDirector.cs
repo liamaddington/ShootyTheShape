@@ -5,6 +5,7 @@ using ShootyTheShape.Entities.Enemies;
 using ShootyTheShape.Entities.Player;
 using ShootyTheShape.Managers;
 using ShootyTheShape.Services.Content;
+using ShootyTheShape.Services.Rendering;
 using ShootyTheShape.Services.Spawning;
 using ShootyTheShape.Ui;
 using ShootyTheShape.Universe;
@@ -19,12 +20,16 @@ internal sealed class SectorDirector
 {
 	private const float HitPointsPerDangerLevel = .25f;
 
-	//Enemies this close are likely on screen, so they carry on chasing the player into the next sector
+	//Enemies this close carry on chasing the player into the next sector
 	private const float PursuitRange = 1600;
+
+	//Keeps enemies which are only partly on screen from vanishing
+	private const int ViewMargin = 200;
 
 	private readonly IterationManager _iterationManager;
 	private readonly ISpawnService _spawnService;
 	private readonly IContentService _contentService;
+	private readonly IRenderService _renderService;
 	private readonly NotificationFeed _notifications;
 
 	public Sector CurrentSector { get; private set; }
@@ -36,11 +41,13 @@ internal sealed class SectorDirector
 		IterationManager iterationManager,
 		ISpawnService spawnService,
 		IContentService contentService,
+		IRenderService renderService,
 		NotificationFeed notifications)
 	{
 		_iterationManager = iterationManager;
 		_spawnService = spawnService;
 		_contentService = contentService;
+		_renderService = renderService;
 		_notifications = notifications;
 
 		EntityManager.EnemyKilled += RecordKill;
@@ -118,13 +125,17 @@ internal sealed class SectorDirector
 		}
 	}
 
-	private static void RemoveDistantEnemies()
+	private void RemoveDistantEnemies()
 	{
+		Rectangle view = _renderService.VisibleWorldBounds;
+		view.Inflate(ViewMargin, ViewMargin);
 		IEnumerable<Enemy> enemies = EntityManager.Enemies.Values.Concat(EntityManager.Bosses.Values);
 
 		foreach (Enemy enemy in enemies)
 		{
-			if (Vector2.Distance(enemy.Position, PlayerShip.Instance.Position) > PursuitRange)
+			bool isInPursuit = Vector2.Distance(enemy.Position, PlayerShip.Instance.Position) <= PursuitRange;
+
+			if (!isInPursuit && !view.Contains(enemy.Position))
 			{
 				enemy.IsExpired = true;
 			}

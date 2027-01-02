@@ -7,6 +7,9 @@ namespace ShootyTheShape.Services.Input;
 
 public class InputService : GameComponent, IInputService
 {
+	//What the mouse reports for a single notch of its wheel
+	private const float ScrollWheelNotch = 120;
+
 	private KeyboardState keyboardState, lastKeyboardState;
 	private MouseState mouseState, lastMouseState;
 	private GamePadState gamepadState, lastGamepadState;
@@ -176,6 +179,23 @@ public class InputService : GameComponent, IInputService
 	public bool RepairPressed()
 	{
 		return WasKeyPressed(Keys.R) || WasGamepadButtonPressed(Buttons.X);
+	}
+
+	public float GetZoomInput()
+	{
+		float zoomInput = (mouseState.ScrollWheelValue - lastMouseState.ScrollWheelValue) / ScrollWheelNotch;
+
+		if (WasGamepadButtonPressed(Buttons.DPadUp))
+		{
+			zoomInput += 1;
+		}
+
+		if (WasGamepadButtonPressed(Buttons.DPadDown))
+		{
+			zoomInput -= 1;
+		}
+
+		return zoomInput;
 	}
 
 	public bool DebugSkipTimePressed()

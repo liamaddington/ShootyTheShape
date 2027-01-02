@@ -12,7 +12,7 @@ namespace ShootyTheShape.SpaceFlight;
 /// </summary>
 internal sealed class Radar
 {
-	public const float BaseRange = 1800;
+	public const float BaseRange = 2400;
 
 	private readonly IShipStats _shipStats;
 

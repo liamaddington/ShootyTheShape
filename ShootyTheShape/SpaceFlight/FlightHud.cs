@@ -67,8 +67,8 @@ internal sealed class FlightHud : IHud
 		_radarView.Draw();
 
 		string controls = GameRoot.DebugModeStats
-			? "[Shift] Dash   [Space] Drift   [Tab] Board ship   Debug: [F9] Skip to collapse   [F10] Spawn loot"
-			: "[Shift] Dash   [Space] Drift   [Tab] Board ship";
+			? "[Shift] Dash   [Space] Drift   [Scroll] Zoom   [Tab] Board ship   Debug: [F9] Skip to collapse   [F10] Spawn loot"
+			: "[Shift] Dash   [Space] Drift   [Scroll] Zoom   [Tab] Board ship";
 		_canvas.Text(controls, new Vector2(Margin, UiCanvas.ScreenSize.Y - 60), Color.Gray, UiCanvas.SmallText);
 	}
 

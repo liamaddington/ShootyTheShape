@@ -124,6 +124,8 @@ public sealed class GameBootstrapper
 		services.AddSingleton<SectorRenderer>();
 		services.AddSingleton<LootDirector>();
 		services.AddSingleton<Radar>();
+		services.AddSingleton(new ViewSettings());
+		services.AddSingleton<ViewZoom>();
 	}
 
 	private static void AddShip(IServiceCollection services)

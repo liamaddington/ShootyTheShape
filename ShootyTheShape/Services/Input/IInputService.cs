@@ -32,6 +32,9 @@ public interface IInputService
 	/// <summary>Whether the player asked to use a repair kit this frame.</summary>
 	bool RepairPressed();
 
+	/// <summary>How many notches the player zoomed the view by this frame, where positive zooms in.</summary>
+	float GetZoomInput();
+
 	bool DebugSkipTimePressed();
 
 	bool DebugSpawnLootPressed();
